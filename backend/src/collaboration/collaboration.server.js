@@ -173,6 +173,35 @@ const createYjsDocument = (content) => {
     );
 };
 
+const pendingStores = new Map();
+const persistDocument = (document, documentName) => {
+    const previous = pendingStores.get(documentName) || Promise.resolve();
+    const operation = previous.catch(() => {}).then(async () => {
+        const { documentId, collaborationVersion } = getDocumentSession(documentName);
+        const contentJson = TiptapTransformer.fromYdoc(document, "default");
+        const result = await Document.updateOne(
+            {
+                _id: documentId,
+                ...(collaborationVersion === 0
+                    ? { $or: [{ collaborationVersion: 0 }, { collaborationVersion: { $exists: false } }] }
+                    : { collaborationVersion })
+            },
+            {
+                $set: {
+                    content: generateHTML(contentJson, editorExtensions),
+                    yjsState: Buffer.from(Y.encodeStateAsUpdate(document)).toString("base64")
+                }
+            }
+        );
+        return result.matchedCount > 0;
+    });
+    const tracked = operation.finally(() => {
+        if (pendingStores.get(documentName) === tracked) pendingStores.delete(documentName);
+    });
+    pendingStores.set(documentName, tracked);
+    return tracked;
+};
+
 const collaborationServer = new Server({
     port: COLLABORATION_PORT,
 
@@ -311,35 +340,27 @@ const collaborationServer = new Server({
         document,
         documentName
     }) {
-        const { documentId, collaborationVersion } = getDocumentSession(documentName);
+        await persistDocument(document, documentName);
+    },
 
-        const contentJson =
-            TiptapTransformer.fromYdoc(
-                document,
-                "default"
-            );
-
-        // Check the epoch in the write itself: a restore can race a queued save.
-        // Legacy documents without an epoch are treated as version zero only.
-        await Document.updateOne(
-            {
-                _id: documentId,
-                ...(collaborationVersion === 0
-                    ? { $or: [{ collaborationVersion: 0 }, { collaborationVersion: { $exists: false } }] }
-                    : { collaborationVersion })
-            },
-            {
-                $set: {
-                    content: generateHTML(
-                        contentJson,
-                        editorExtensions
-                    ),
-                    yjsState: Buffer.from(
-                        Y.encodeStateAsUpdate(document)
-                    ).toString("base64")
-                }
+    async onStateless({ document, documentName, connection, payload }) {
+        let request;
+        try { request = JSON.parse(payload); } catch { return; }
+        if (request?.type !== "persist-document" || typeof request.requestId !== "string" || request.requestId.length > 100) return;
+        const response = { type: "document-persisted", requestId: request.requestId };
+        try {
+            await revalidateConnection({ documentName, connection });
+            if (connection.readOnly) throw new Error("Read-only document");
+            if (typeof request.update !== "string" || request.update.length > 28_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(request.update)) {
+                throw new Error("Invalid save update");
             }
-        );
+            Y.applyUpdate(document, Buffer.from(request.update, "base64"));
+            if (!await persistDocument(document, documentName)) throw new Error("Document session changed");
+            connection.sendStateless(JSON.stringify({ ...response, ok: true }));
+        } catch (error) {
+            console.error("Collaboration save failed:", error);
+            connection.sendStateless(JSON.stringify({ ...response, ok: false, message: "Save was not confirmed. Check your document access and connection, then retry." }));
+        }
     },
 
     async onConnect({

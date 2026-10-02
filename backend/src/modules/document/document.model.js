@@ -23,12 +23,29 @@ const documentSchema = new mongoose.Schema({
     },
 
 
+    invitationSequence:{
+        type:Number,
+        default:0,
+        select:false
+    },
+
+    versionWriteRevision:{
+        type:Number,
+        default:0,
+        select:false
+    },
+
     yjsState:{
         type:String,
         default:"",
         select:false
     },
 
+
+    autosaveRevision:{
+        type:Number,
+        default:0
+    },
 
     collaborationVersion:{
         type:Number,

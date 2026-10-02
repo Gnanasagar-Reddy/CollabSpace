@@ -7,6 +7,7 @@ const CollaborationRequest = require(
 );
 const ApiError = require("../../../utils/ApiError");
 const { getDocumentAccess } = require("../document.access");
+const { readDraft, deleteDraftIfUnchanged, draftKeys } = require("../document.draft");
 const { redisClient } =
     require("../../../config/redis");
 const {
@@ -144,17 +145,9 @@ const getDocumentById = async (
         );
     }
 
-    const redisKey =
-        `document:${documentId}:content`;
-
-    const redisContent =
-        await redisClient.get(
-            redisKey
-        );
-
-    if (redisContent !== null) {
-        document.content =
-            redisContent;
+    const draft = await readDraft(documentId);
+    if (draft?.revision === (document.autosaveRevision ?? 0)) {
+        document.content = draft.content;
     }
 
     return {
@@ -219,16 +212,20 @@ const updateDocument = async (
         document.yjsState = "";
     }
 
-    await document.save();
-
     if (isContentUpdate) {
-        await redisClient.del(
-            `document:${documentId}:content`
+        const draft = await readDraft(documentId);
+        const savedDocument = await Document.findByIdAndUpdate(
+            documentId,
+            {
+                $set: { content: document.content, yjsState: "", ...(isTitleUpdate ? { title: document.title } : {}) },
+                $inc: { autosaveRevision: 1 }
+            },
+            { new: true }
         );
-
-        await removeDocumentSaveJobs(documentId);
+        await deleteDraftIfUnchanged(documentId, draft);
+        return savedDocument;
     }
-
+    await document.save();
     return document;
 };
 
@@ -266,10 +263,10 @@ const deleteDocument = async (
         CollaborationRequest.deleteMany({
             document: documentId
         }),
-        redisClient.del(
-            `document:${documentId}:content`,
+        redisClient.del([
+            ...draftKeys(documentId),
             `document:${documentId}:presence`
-        ),
+        ]),
         removeDocumentSaveJobs(documentId)
     ]);
 

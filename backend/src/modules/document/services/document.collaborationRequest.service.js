@@ -17,9 +17,9 @@ const sendCollaborationRequest = async (
     email,
     role,
     message
-) => {
+) => Document.db.transaction(async (session) => {
     const document =
-        await Document.findById(documentId);
+        await Document.findById(documentId).session(session);
 
     if (!document) {
         throw new ApiError(
@@ -74,7 +74,7 @@ const sendCollaborationRequest = async (
                 `^${escapeRegex(cleanEmail)}$`,
             $options: "i"
         }
-    });
+    }).session(session);
 
     if (!user) {
         throw new ApiError(
@@ -107,12 +107,23 @@ const sendCollaborationRequest = async (
         );
     }
 
+    // A real write serializes invitations for this document. On a write
+    // conflict MongoDB retries the transaction against the committed state.
+    const locked = await Document.updateOne(
+        { _id: documentId, owner: ownerId },
+        { $inc: { invitationSequence: 1 } },
+        { session }
+    );
+    if (!locked.matchedCount) {
+        throw new ApiError(409, "Document permissions changed. Please try again.");
+    }
+
     const existingRequest =
         await CollaborationRequest.findOne({
             document: documentId,
             recipient: user._id,
             status: "pending"
-        });
+        }).session(session);
 
     if (existingRequest) {
         throw new ApiError(
@@ -121,18 +132,18 @@ const sendCollaborationRequest = async (
         );
     }
 
-    const request =
-        await CollaborationRequest.create({
+    const [request] =
+        await CollaborationRequest.create([{
             document: documentId,
             sender: ownerId,
             recipient: user._id,
             role,
             message:
                 message?.trim() || ""
-        });
+        }], { session });
 
     return request;
-};
+});
 
 const getCollaborationRequests = async (
     userId

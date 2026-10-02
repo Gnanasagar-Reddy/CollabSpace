@@ -4,28 +4,10 @@ const Document = require(
     "../modules/document/document.model"
 );
 
-const {
-    redisClient
-} = require("../config/redis");
+const { readDraft, deleteDraftIfUnchanged } = require("../modules/document/document.draft");
 const {
     addDocumentSaveJob
 } = require("./document.queue");
-
-const deleteDraftIfUnchanged = async (
-    redisKey,
-    content
-) => redisClient.eval(
-    `
-        if redis.call("GET", KEYS[1]) == ARGV[1] then
-            return redis.call("DEL", KEYS[1])
-        end
-        return 0
-    `,
-    {
-        keys: [redisKey],
-        arguments: [content]
-    }
-);
 
 const worker =
     new Worker(
@@ -34,35 +16,36 @@ const worker =
 
             const { documentId } = job.data;
 
-            const redisKey =
-                `document:${documentId}:content`;
-
-            const content = await redisClient.get(
-                redisKey
-            );
-
-            if (content === null) {
+            const draft = await readDraft(documentId);
+            if (!draft) {
                 return;
             }
 
-            await Document.findByIdAndUpdate(
-                documentId,
+            const result = await Document.updateOne(
                 {
-                    content,
-                    yjsState: ""
+                    _id: documentId,
+                    $and: [
+                        draft.revision === 0
+                            ? { $or: [{ autosaveRevision: 0 }, { autosaveRevision: { $exists: false } }] }
+                            : { autosaveRevision: draft.revision },
+                        { $or: [{ yjsState: "" }, { yjsState: { $exists: false } }] }
+                    ]
+                },
+                {
+                    $set: { content: draft.content, yjsState: "" }
                 }
             );
 
             const deleted = await deleteDraftIfUnchanged(
-                redisKey,
-                content
+                documentId,
+                draft
             );
 
-            if (!deleted) {
+            if (!deleted && await readDraft(documentId)) {
                 await addDocumentSaveJob(documentId);
             }
 
-            console.log(
+            if (result.matchedCount) console.log(
                 "Document saved:",
                 documentId
             );

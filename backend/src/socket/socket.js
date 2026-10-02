@@ -1,8 +1,9 @@
 const { Server } = require("socket.io");
 const { createAdapter } = require("@socket.io/redis-adapter");
-const { redisClient, socketPublisher, socketSubscriber } = require("../config/redis");
+const { socketPublisher, socketSubscriber } = require("../config/redis");
 const Document = require("../modules/document/document.model");
 const { getDocumentAccess } = require("../modules/document/document.access");
+const { storeDraft } = require("../modules/document/document.draft");
 const socketAuth = require("./socket.middleware");
 const {
     addDocumentSaveJob
@@ -240,10 +241,7 @@ const initializeSocket = (server) => {
                 }
 
                 // Store latest document content in Redis
-                await redisClient.set(
-                    `document:${data.documentId}:content`,
-                    data.content
-                );
+                await storeDraft(data.documentId, data.content, document.autosaveRevision ?? 0);
 
                 await addDocumentSaveJob(
                     data.documentId

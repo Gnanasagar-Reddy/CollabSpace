@@ -1,4 +1,4 @@
-const bcrypt = require("bcrypt");
+const { hashPassword, verifyPassword, isLegacyHash } = require("../../utils/password");
 const User = require("./user.model");
 const ApiError = require("../../utils/ApiError");
 const jwt = require("jsonwebtoken");
@@ -105,7 +105,7 @@ const registerUser = async (userData) => {
         throw new ApiError(409, "User already exists");
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await hashPassword(password);
 
     let user;
 
@@ -133,12 +133,13 @@ const loginUser = async (email, password) => {
 
     if (
         !normalizedEmail ||
-        typeof password !== "string"
+        typeof password !== "string" ||
+        Buffer.byteLength(password, "utf8") > 1024
     ) {
         throw new ApiError(401, "Invalid email or password");
     }
 
-    const user = await User.findOne({
+    let user = await User.findOne({
         email: normalizedEmail
     });
 
@@ -146,13 +147,27 @@ const loginUser = async (email, password) => {
         throw new ApiError(401, "Invalid email or password");
     }
 
-    const isPasswordValid = await bcrypt.compare(
+    const isPasswordValid = await verifyPassword(
         password,
         user.password
     );
 
     if (!isPasswordValid) {
         throw new ApiError(401, "Invalid email or password");
+    }
+
+    if (isLegacyHash(user.password)) {
+        const upgraded = await User.findOneAndUpdate(
+            { _id: user._id, password: user.password },
+            { $set: { password: await hashPassword(password) } },
+            { new: true }
+        );
+        // Another login/reset may have changed the hash while we derived it.
+        // Verify the winning full-length password before issuing any tokens.
+        user = upgraded || await User.findById(user._id);
+        if (!user || (!upgraded && !await verifyPassword(password, user.password))) {
+            throw new ApiError(401, "Invalid email or password");
+        }
     }
 
     const accessToken =

@@ -13,7 +13,8 @@ const AUTOSAVE_DELAY = 1000 * 60 * 3;
 
 const getDocumentJobIds = (documentId) => [
     documentId,
-    `${documentId}:next`
+    `${documentId}-next`,
+    `${documentId}:next` // Read/remove legacy IDs only; never create these again.
 ];
 
 const getPendingJob = async (documentId) => {
@@ -41,7 +42,14 @@ const removeDocumentSaveJobs = async (documentId) => {
         const job = await documentQueue.getJob(jobId);
 
         if (job) {
-            await job.remove();
+            if (await job.getState() === "active") continue;
+            try {
+                await job.remove();
+            } catch (error) {
+                // It may have been claimed between the state check and removal.
+                const state = await job.getState();
+                if (state !== "active" && state !== "unknown") throw error;
+            }
         }
     }
 };
@@ -50,18 +58,21 @@ const addDocumentSaveJob = async (documentId) => {
     const pendingJob = await getPendingJob(documentId);
 
     if (pendingJob) {
-        await pendingJob.updateData({ documentId });
-
-        if (await pendingJob.isDelayed()) {
-            await pendingJob.changeDelay(AUTOSAVE_DELAY);
+        try {
+            await pendingJob.updateData({ documentId });
+            if (await pendingJob.isDelayed()) {
+                await pendingJob.changeDelay(AUTOSAVE_DELAY);
+            }
+            return;
+        } catch (error) {
+            const state = await pendingJob.getState();
+            if (state !== "active" && state !== "waiting" && state !== "unknown") throw error;
         }
-
-        return;
     }
 
     const primaryJob = await documentQueue.getJob(documentId);
     const jobId = primaryJob
-        ? `${documentId}:next`
+        ? `${documentId}-next`
         : documentId;
 
     await documentQueue.add(

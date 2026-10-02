@@ -5,13 +5,7 @@ const DocumentVersion = require(
 const ApiError = require("../../../utils/ApiError");
 const { getDocumentAccess } = require("../document.access");
 
-const {
-    redisClient
-} = require("../../../config/redis");
-
-const {
-    removeDocumentSaveJobs
-} = require("../../../queue/document.queue");
+const { readDraft, deleteDraftIfUnchanged } = require("../document.draft");
 
 
 const MAX_DOCUMENT_VERSIONS = 30;
@@ -38,7 +32,16 @@ const createDocumentVersion = async (
     documentId,
     userId,
     content
-) => {
+) => Document.db.transaction(async (session) => {
+    // Serialize deduplication, numbering and retention for the same document.
+    const locked = await Document.updateOne(
+        { _id: documentId },
+        { $inc: { versionWriteRevision: 1 } },
+        { session }
+    );
+    if (!locked.matchedCount) {
+        throw new ApiError(404, "Document not found");
+    }
 
     const latestVersion =
         await DocumentVersion
@@ -47,7 +50,7 @@ const createDocumentVersion = async (
             })
             .sort({
                 version: -1
-            });
+            }).session(session);
 
     /*
      * Do not create duplicate versions
@@ -73,7 +76,8 @@ const createDocumentVersion = async (
                 versionSequence:
                     latestVersion?.version || 0
             }
-        }
+        },
+        { session }
     );
 
     const documentWithNextVersion =
@@ -85,7 +89,8 @@ const createDocumentVersion = async (
                 }
             },
             {
-                new: true
+                new: true,
+                session
             }
         ).select("+versionSequence");
 
@@ -96,15 +101,15 @@ const createDocumentVersion = async (
         );
     }
 
-    const version =
-        await DocumentVersion.create({
+    const [version] =
+        await DocumentVersion.create([{
             document: documentId,
             version:
                 documentWithNextVersion
                     .versionSequence,
             content,
             createdBy: userId
-        });
+        }], { session });
 
     /*
      * Keep only the latest 30 versions.
@@ -119,7 +124,7 @@ const createDocumentVersion = async (
                 version: -1
             })
             .select("_id")
-            .lean();
+            .lean().session(session);
 
     if (
         versions.length >
@@ -138,11 +143,11 @@ const createDocumentVersion = async (
                         (item) => item._id
                     )
             }
-        });
+        }, { session });
     }
 
     return version;
-};
+});
 
 
 const saveDocumentNow = async (
@@ -167,17 +172,11 @@ const saveDocumentNow = async (
         userId
     );
 
-    const redisKey =
-        `document:${documentId}:content`;
+    const draft = await readDraft(documentId);
+    const redisContent = draft?.revision === (document.autosaveRevision ?? 0)
+        ? draft.content : null;
 
-    const redisContent =
-        await redisClient.get(
-            redisKey
-        );
-
-    const isCrdtSave =
-        redisContent === null &&
-        Boolean(document.yjsState);
+    const isCrdtSave = Boolean(document.yjsState);
 
     if (
         redisContent === null &&
@@ -205,10 +204,16 @@ const saveDocumentNow = async (
         updateData.yjsState = "";
     }
 
-    await Document.findByIdAndUpdate(
-        documentId,
-        updateData
-    );
+    if (isCrdtSave) {
+        // Hocuspocus already acknowledged persistence. Do not rewrite a snapshot
+        // that might be older than another collaborator's subsequent update.
+        await Document.updateOne({ _id: documentId }, { $inc: { autosaveRevision: 1 } });
+    } else {
+        await Document.findByIdAndUpdate(
+            documentId,
+            { $set: updateData, $inc: { autosaveRevision: 1 } }
+        );
+    }
 
     /*
      * Then create a version.
@@ -221,19 +226,11 @@ const saveDocumentNow = async (
     );
 
     /*
-     * Remove the delayed autosave job.
-     */
-
-    if (!isCrdtSave) {
-        await removeDocumentSaveJobs(documentId);
-    }
-
-    /*
      * Remove the temporary Redis draft.
      */
 
     if (!isCrdtSave) {
-        await redisClient.del(redisKey);
+        await deleteDraftIfUnchanged(documentId, draft);
     }
 
     return {
@@ -285,6 +282,7 @@ const restoreDocumentVersion = async (
         );
     }
 
+    const draft = await readDraft(documentId);
     // Replace current document content with the selected version.
 
     const restoredDocument =
@@ -296,7 +294,8 @@ const restoreDocumentVersion = async (
                 yjsState: ""
             },
             $inc: {
-                collaborationVersion: 1
+                collaborationVersion: 1,
+                autosaveRevision: 1
             }
         },
         {
@@ -315,13 +314,7 @@ const restoreDocumentVersion = async (
 
     // Remove any unsaved draft.
 
-    await redisClient.del(
-        `document:${documentId}:content`
-    );
-
-    // Remove pending autosave job if one exists.
-
-    await removeDocumentSaveJobs(documentId);
+    await deleteDraftIfUnchanged(documentId, draft);
 
     return {
         restoredVersion,
@@ -353,11 +346,9 @@ const discardDocumentDraft = async (
         userId
     );
 
-    await redisClient.del(
-        `document:${documentId}:content`
-    );
-
-    await removeDocumentSaveJobs(documentId);
+    const draft = await readDraft(documentId);
+    await Document.updateOne({ _id: documentId }, { $inc: { autosaveRevision: 1 } });
+    await deleteDraftIfUnchanged(documentId, draft);
 
     return {
         message:

@@ -172,7 +172,10 @@ function Editor() {
         try {
             setSaving(true);
 
-            await collaborationSaveRef.current?.();
+            if (!collaborationSaveRef.current) {
+                throw new Error("The editor is still connecting. Please wait and try saving again.");
+            }
+            await collaborationSaveRef.current();
 
             await api.post(
                 `/documents/${documentId}/save`
@@ -195,7 +198,7 @@ function Editor() {
 
             alert(
                 error.response?.data?.message ||
-                "Failed to save document"
+                error.message || "Failed to save document"
             );
         } finally {
             setSaving(false);

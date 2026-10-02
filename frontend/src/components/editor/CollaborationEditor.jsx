@@ -1,6 +1,6 @@
 import {
     useEffect,
-    useMemo,
+    useState,
     useRef
 } from "react";
 import { useEditor } from "@tiptap/react";
@@ -24,40 +24,20 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import EditorToolbar from "./EditorToolbar";
 import EditorContentArea from "./EditorContentArea";
+import { createCollaborationSaver } from "../../utils/collaborationSave";
 
-function CollaborationEditor({
+function CollaborationEditor(props) {
+    return <CollaborationSession key={`${props.documentId}:${props.collaborationVersion ?? 0}`} {...props} />;
+}
+
+function CollaborationSession({
     documentId,
     userRole,
     onSaveReady,
     collaborationVersion = 0
 }) {
-    const ydoc = useMemo(
-        () => new Y.Doc(),
-        [documentId]
-    );
-
-    const teardownTimers = useRef(
-        new Map()
-    );
-
-    const provider = useMemo(
-        () => new HocuspocusProvider({
-            url:
-                import.meta.env.VITE_COLLABORATION_URL ||
-                "ws://localhost:1234",
-            name:
-                `document_${documentId}_v` +
-                collaborationVersion,
-            document: ydoc,
-            token: () =>
-                localStorage.getItem("accessToken")
-        }),
-        [
-            documentId,
-            ydoc,
-            collaborationVersion
-        ]
-    );
+    const [ydoc] = useState(() => new Y.Doc());
+    const teardown = useRef({ timer: null });
 
     const editor = useEditor({
         extensions: [
@@ -144,47 +124,29 @@ function CollaborationEditor({
     ]);
 
     useEffect(() => {
-        const flushCollaborationSave = async () => {
-            provider.forceSync();
-
-            await new Promise((resolve) => {
-                setTimeout(resolve, 350);
-            });
-        };
-
-        onSaveReady(flushCollaborationSave);
+        const lifecycle = teardown.current;
+        clearTimeout(lifecycle.timer);
+        // Effects run only for committed renders, unlike useMemo initializers.
+        const provider = new HocuspocusProvider({
+            url: import.meta.env.VITE_COLLABORATION_URL || "ws://localhost:1234",
+            name: `document_${documentId}_v${collaborationVersion}`,
+            document: ydoc,
+            token: () => localStorage.getItem("accessToken")
+        });
+        const saver = createCollaborationSaver(provider, ydoc);
+        onSaveReady(saver.flush);
 
         return () => {
             onSaveReady(null);
+            saver.destroy();
+            provider.destroy();
+            // StrictMode immediately replays setup with the same editor/doc.
+            lifecycle.timer = setTimeout(() => ydoc.destroy(), 0);
         };
     }, [
         onSaveReady,
-        provider
-    ]);
-
-    useEffect(() => {
-        const pendingTeardown =
-            teardownTimers.current.get(provider);
-
-        if (pendingTeardown) {
-            clearTimeout(pendingTeardown);
-            teardownTimers.current.delete(provider);
-        }
-
-        return () => {
-            const teardownTimer = setTimeout(() => {
-                provider.destroy();
-                ydoc.destroy();
-                teardownTimers.current.delete(provider);
-            }, 0);
-
-            teardownTimers.current.set(
-                provider,
-                teardownTimer
-            );
-        };
-    }, [
-        provider,
+        documentId,
+        collaborationVersion,
         ydoc
     ]);
 
