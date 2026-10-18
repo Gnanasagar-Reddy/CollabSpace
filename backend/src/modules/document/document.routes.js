@@ -3,8 +3,7 @@ const mongoose = require("mongoose");
 
 const router = express.Router();
 
-const protect =
-    require("../../middleware/auth.middleware");
+const protect = require("../../middleware/auth.middleware");
 const ApiError = require("../../utils/ApiError");
 
 const {
@@ -35,43 +34,23 @@ const objectIdParameters = {
     versionId: "version ID"
 };
 
-Object.entries(objectIdParameters).forEach(
-    ([parameter, label]) => {
-        router.param(
-            parameter,
-            (req, res, next, value) => {
-                if (!mongoose.isValidObjectId(value)) {
-                    return next(
-                        new ApiError(
-                            400,
-                            `Invalid ${label}`
-                        )
-                    );
-                }
+Object.entries(objectIdParameters).forEach(([parameter, label]) => {
+    router.param(parameter, (req, res, next, value) => {
+        if (!mongoose.isValidObjectId(value)) {
+            return next(new ApiError(400, `Invalid ${label}`));
+        }
 
-                next();
-            }
-        );
-    }
-);
-
+        next();
+    });
+});
 
 /* =========================
    BASIC DOCUMENT ROUTES
    ========================= */
 
-router.get(
-    "/",
-    protect,
-    getUserDocuments
-);
+router.get("/", protect, getUserDocuments);
 
-router.post(
-    "/",
-    protect,
-    createDocument
-);
-
+router.post("/", protect, createDocument);
 
 /* =========================
    SPECIFIC ROUTES
@@ -79,18 +58,9 @@ router.post(
    /:id
    ========================= */
 
-router.get(
-    "/owned",
-    protect,
-    getOwnedDocuments
-);
+router.get("/owned", protect, getOwnedDocuments);
 
-router.get(
-    "/shared",
-    protect,
-    getSharedDocuments
-);
-
+router.get("/shared", protect, getSharedDocuments);
 
 /* =========================
    COLLABORATION REQUESTS
@@ -98,99 +68,43 @@ router.get(
    /:id
    ========================= */
 
-router.get(
-    "/share-requests",
-    protect,
-    getCollaborationRequests
-);
+router.get("/share-requests", protect, getCollaborationRequests);
 
-router.patch(
-    "/share-requests/:requestId/accept",
-    protect,
-    acceptCollaborationRequest
-);
+router.patch("/share-requests/:requestId/accept", protect, acceptCollaborationRequest);
 
-router.patch(
-    "/share-requests/:requestId/reject",
-    protect,
-    rejectCollaborationRequest
-);
-
+router.patch("/share-requests/:requestId/reject", protect, rejectCollaborationRequest);
 
 /* =========================
    VERSION HISTORY
    ========================= */
 
-router.get(
-    "/:documentId/versions",
-    protect,
-    getDocumentVersions
-);
+router.get("/:documentId/versions", protect, getDocumentVersions);
 
-router.post(
-    "/:documentId/versions/:versionId/restore",
-    protect,
-    restoreDocumentVersion
-);
-
+router.post("/:documentId/versions/:versionId/restore", protect, restoreDocumentVersion);
 
 /* =========================
    DOCUMENT-SPECIFIC ACTIONS
    ========================= */
 
-router.post(
-    "/:id/share-request",
-    protect,
-    sendCollaborationRequest
-);
+router.post("/:id/share-request", protect, sendCollaborationRequest);
 
-router.patch(
-    "/:id/collaborators/:userId",
-    protect,
-    updateCollaboratorRole
-);
+router.patch("/:id/collaborators/:userId", protect, updateCollaboratorRole);
 
-router.delete(
-    "/:id/collaborators/:userId",
-    protect,
-    removeCollaborator
-);
+router.delete("/:id/collaborators/:userId", protect, removeCollaborator);
 
-router.post(
-    "/:documentId/save",
-    protect,
-    saveDocument
-);
+router.post("/:documentId/save", protect, saveDocument);
 
-router.delete(
-    "/:documentId/draft",
-    protect,
-    discardDocumentDraft
-);
-
+router.delete("/:documentId/draft", protect, discardDocumentDraft);
 
 /* =========================
    DYNAMIC DOCUMENT ROUTES
    Keep these LAST
    ========================= */
 
-router.get(
-    "/:id",
-    protect,
-    getDocumentById
-);
+router.get("/:id", protect, getDocumentById);
 
-router.put(
-    "/:id",
-    protect,
-    updateDocument
-);
+router.put("/:id", protect, updateDocument);
 
-router.delete(
-    "/:id",
-    protect,
-    deleteDocument
-);
-
+router.delete("/:id", protect, deleteDocument);
 
 module.exports = router;

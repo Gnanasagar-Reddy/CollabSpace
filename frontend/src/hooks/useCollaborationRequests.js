@@ -1,73 +1,10 @@
-import {
-    useCallback,
-    useEffect,
-    useState
-} from "react";
+import useApiResource from "./useApiResource";
 
-import api from "../services/api";
-
-function useCollaborationRequests() {
-
-    const [requests, setRequests] =
-        useState([]);
-
-    const [loading, setLoading] =
-        useState(false);
-
-    const [error, setError] =
-        useState("");
-
-    const fetchRequests = useCallback(
-        async () => {
-
-            try {
-
-                setLoading(true);
-                setError("");
-
-                const response =
-                    await api.get(
-                        "/documents/share-requests"
-                    );
-
-                setRequests(
-                    response.data?.data || []
-                );
-
-            } catch (error) {
-
-                console.log(
-                    "Fetch collaboration requests error:",
-                    error.response?.data ||
-                    error
-                );
-
-                setError(
-                    error.response?.data?.message ||
-                    "Failed to load collaboration requests"
-                );
-
-            } finally {
-
-                setLoading(false);
-
-            }
-        },
-        []
+export default function useCollaborationRequests() {
+    const { data, loading, error, reload } = useApiResource(
+        "/documents/share-requests",
+        [],
+        "Failed to load collaboration requests. Please try again."
     );
-
-    useEffect(() => {
-
-        fetchRequests();
-
-    }, [fetchRequests]);
-
-    return {
-        requests,
-        loading,
-        error,
-        fetchRequests
-    };
+    return { requests: data || [], loading, error, fetchRequests: reload };
 }
-
-export default useCollaborationRequests;

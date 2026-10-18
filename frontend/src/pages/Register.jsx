@@ -26,29 +26,23 @@ function Register() {
 
         setMessage("");
         if (new TextEncoder().encode(form.password).length > 72) {
-            setMessage("Password must be at most 72 UTF-8 bytes. Symbols and non-English characters may use multiple bytes.");
+            setMessage(
+                "Password must be at most 72 UTF-8 bytes. Symbols and non-English characters may use multiple bytes."
+            );
             return;
         }
         setLoading(true);
 
         try {
-            await api.post(
-                "/auth/register",
-                form
-            );
+            await api.post("/auth/register", form);
 
-            setMessage(
-                "Account created successfully"
-            );
+            setMessage("Account created successfully");
 
             setTimeout(() => {
                 navigate("/login");
             }, 1000);
         } catch (error) {
-            setMessage(
-                error.response?.data?.message ||
-                "Registration failed"
-            );
+            setMessage(error.response?.data?.message || "Registration failed");
         } finally {
             setLoading(false);
         }
@@ -62,9 +56,7 @@ function Register() {
                         C
                     </div>
 
-                    <h1 className="mt-8 text-4xl font-bold tracking-tight">
-                        CollabSpace
-                    </h1>
+                    <h1 className="mt-8 text-4xl font-bold tracking-tight">CollabSpace</h1>
 
                     <p className="mt-4 text-lg leading-8 text-indigo-100">
                         Create, collaborate and bring your ideas together.
@@ -81,9 +73,7 @@ function Register() {
                             </div>
                         </div>
 
-                        <p className="text-sm font-semibold text-indigo-600">
-                            Get started
-                        </p>
+                        <p className="text-sm font-semibold text-indigo-600">Get started</p>
 
                         <h2 className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
                             Create your account
@@ -100,9 +90,7 @@ function Register() {
                     >
                         <div className="space-y-5">
                             <div>
-                                <label className="mb-2 block text-sm font-semibold text-gray-800">
-                                    Full name
-                                </label>
+                                <label className="mb-2 block text-sm font-semibold text-gray-800">Full name</label>
 
                                 <input
                                     type="text"
@@ -116,9 +104,7 @@ function Register() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-semibold text-gray-800">
-                                    Email
-                                </label>
+                                <label className="mb-2 block text-sm font-semibold text-gray-800">Email</label>
 
                                 <input
                                     type="email"
@@ -132,9 +118,7 @@ function Register() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-semibold text-gray-800">
-                                    Password
-                                </label>
+                                <label className="mb-2 block text-sm font-semibold text-gray-800">Password</label>
 
                                 <input
                                     type="password"
@@ -149,16 +133,15 @@ function Register() {
                                     className="h-12 w-full rounded-xl border border-gray-300 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50"
                                 />
                                 <p id="password-length-help" className="mt-2 text-xs text-gray-500">
-                                    At least 6 characters, up to 72 UTF-8 bytes. Symbols and non-English characters may use multiple bytes.
+                                    At least 6 characters, up to 72 UTF-8 bytes. Symbols and non-English characters may
+                                    use multiple bytes.
                                 </p>
                             </div>
 
                             {message && (
                                 <div
                                     className={
-                                        message.includes(
-                                            "successfully"
-                                        )
+                                        message.includes("successfully")
                                             ? "rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-600"
                                             : "rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
                                     }
@@ -172,20 +155,15 @@ function Register() {
                                 disabled={loading}
                                 className="h-12 w-full rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                {loading
-                                    ? "Creating account..."
-                                    : "Create account"}
+                                {loading ? "Creating account..." : "Create account"}
                             </button>
                         </div>
 
                         <div className="mt-7 text-center text-sm text-gray-500">
                             Already have an account?
-
                             <button
                                 type="button"
-                                onClick={() =>
-                                    navigate("/login")
-                                }
+                                onClick={() => navigate("/login")}
                                 className="ml-1 font-semibold text-indigo-600 transition hover:text-indigo-700"
                             >
                                 Sign in

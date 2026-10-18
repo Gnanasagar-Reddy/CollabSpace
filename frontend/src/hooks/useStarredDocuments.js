@@ -6,7 +6,9 @@ export function readStarredDocuments(userId) {
     try {
         const ids = JSON.parse(localStorage.getItem(storageKey(userId)) || "[]");
         return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
-    } catch { return []; }
+    } catch {
+        return [];
+    }
 }
 
 export default function useStarredDocuments(userId) {
@@ -16,7 +18,8 @@ export default function useStarredDocuments(userId) {
     const toggleStar = (documentId) => {
         if (!userId) return;
         const next = starredIds.includes(documentId)
-            ? starredIds.filter((id) => id !== documentId) : [...starredIds, documentId];
+            ? starredIds.filter((id) => id !== documentId)
+            : [...starredIds, documentId];
         try {
             localStorage.setItem(storageKey(userId), JSON.stringify(next));
             setByUser((current) => ({ ...current, [userId]: next }));

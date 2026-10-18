@@ -1,91 +1,76 @@
 const mongoose = require("mongoose");
 
+const documentSchema = new mongoose.Schema(
+    {
+        title: {
+            type: String,
+            required: true,
+            trim: true
+        },
 
-const documentSchema = new mongoose.Schema({
+        content: {
+            type: String,
+            default: ""
+        },
 
-    title:{
-        type:String,
-        required:true,
-        trim:true
-    },
+        versionSequence: {
+            type: Number,
+            default: 0,
+            select: false
+        },
 
+        invitationSequence: {
+            type: Number,
+            default: 0,
+            select: false
+        },
 
-    content:{
-        type:String,
-        default:""
-    },
+        versionWriteRevision: {
+            type: Number,
+            default: 0,
+            select: false
+        },
 
+        yjsState: {
+            type: String,
+            default: "",
+            select: false
+        },
 
-    versionSequence:{
-        type:Number,
-        default:0,
-        select:false
-    },
+        autosaveRevision: {
+            type: Number,
+            default: 0
+        },
 
+        collaborationVersion: {
+            type: Number,
+            default: 0
+        },
 
-    invitationSequence:{
-        type:Number,
-        default:0,
-        select:false
-    },
+        owner: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true
+        },
 
-    versionWriteRevision:{
-        type:Number,
-        default:0,
-        select:false
-    },
+        collaborators: [
+            {
+                user: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "User"
+                },
 
-    yjsState:{
-        type:String,
-        default:"",
-        select:false
-    },
-
-
-    autosaveRevision:{
-        type:Number,
-        default:0
-    },
-
-    collaborationVersion:{
-        type:Number,
-        default:0
-    },
-
-
-    owner:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        required:true
-    },
-
-
-    collaborators:[
-        {
-            user:{
-                type:mongoose.Schema.Types.ObjectId,
-                ref:"User"
-            },
-
-
-            role:{
-                type:String,
-                enum:[
-                    "viewer",
-                    "editor"
-                ],
-                default:"viewer"
+                role: {
+                    type: String,
+                    enum: ["viewer", "editor"],
+                    default: "viewer"
+                }
             }
-        }
-    ]
-
-
-},{
-    timestamps:true
-});
-
-
-module.exports = mongoose.model(
-    "Document",
-    documentSchema
+        ]
+    },
+    {
+        timestamps: true
+    }
 );
+
+module.exports = mongoose.model("Document", documentSchema);

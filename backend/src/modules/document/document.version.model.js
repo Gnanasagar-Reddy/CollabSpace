@@ -40,7 +40,4 @@ documentVersionSchema.index(
     }
 );
 
-module.exports = mongoose.model(
-    "DocumentVersion",
-    documentVersionSchema
-);
+module.exports = mongoose.model("DocumentVersion", documentVersionSchema);

@@ -46,25 +46,31 @@ export function AuthProvider({ children }) {
             .finally(() => {
                 if (active) setLoading(false);
             });
-        return () => { active = false; };
+        return () => {
+            active = false;
+        };
     }, [restoreAttempt]);
 
     if (restoreError) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 p-6 dark:bg-gray-950">
-                <p role="alert" className="text-center text-sm text-red-600 dark:text-red-400">{restoreError}</p>
-                <button type="button" className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white" onClick={() => {
-                    setRestoreError("");
-                    setLoading(true);
-                    setRestoreAttempt((attempt) => attempt + 1);
-                }}>Retry connection</button>
+                <p role="alert" className="text-center text-sm text-red-600 dark:text-red-400">
+                    {restoreError}
+                </p>
+                <button
+                    type="button"
+                    className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white"
+                    onClick={() => {
+                        setRestoreError("");
+                        setLoading(true);
+                        setRestoreAttempt((attempt) => attempt + 1);
+                    }}
+                >
+                    Retry connection
+                </button>
             </div>
         );
     }
 
-    return (
-        <AuthContext.Provider value={{ user, login, logout, loading }}>
-            {children}
-        </AuthContext.Provider>
-    );
+    return <AuthContext.Provider value={{ user, login, logout, loading }}>{children}</AuthContext.Provider>;
 }

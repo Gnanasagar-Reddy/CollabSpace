@@ -30,27 +30,15 @@ function Login() {
         setLoading(true);
 
         try {
-            const response = await api.post(
-                "/auth/login",
-                form
-            );
+            const response = await api.post("/auth/login", form);
 
-            const {
-                user,
-                accessToken
-            } = response.data.data;
+            const { user, accessToken } = response.data.data;
 
-            login(
-                user,
-                accessToken
-            );
+            login(user, accessToken);
 
             navigate("/dashboard");
         } catch (error) {
-            setMessage(
-                error.response?.data?.message ||
-                "Login failed"
-            );
+            setMessage(error.response?.data?.message || "Login failed");
         } finally {
             setLoading(false);
         }
@@ -64,9 +52,7 @@ function Login() {
                         C
                     </div>
 
-                    <h1 className="mt-8 text-4xl font-bold tracking-tight">
-                        CollabSpace
-                    </h1>
+                    <h1 className="mt-8 text-4xl font-bold tracking-tight">CollabSpace</h1>
 
                     <p className="mt-4 text-lg leading-8 text-indigo-100">
                         Collaborate, create and achieve more together.
@@ -83,9 +69,7 @@ function Login() {
                             </div>
                         </div>
 
-                        <p className="text-sm font-semibold text-indigo-600">
-                            Welcome back 👋
-                        </p>
+                        <p className="text-sm font-semibold text-indigo-600">Welcome back 👋</p>
 
                         <h2 className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
                             Sign in to your account
@@ -102,9 +86,7 @@ function Login() {
                     >
                         <div className="space-y-5">
                             <div>
-                                <label className="mb-2 block text-sm font-semibold text-gray-800">
-                                    Email
-                                </label>
+                                <label className="mb-2 block text-sm font-semibold text-gray-800">Email</label>
 
                                 <input
                                     type="email"
@@ -118,9 +100,7 @@ function Login() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-semibold text-gray-800">
-                                    Password
-                                </label>
+                                <label className="mb-2 block text-sm font-semibold text-gray-800">Password</label>
 
                                 <input
                                     type="password"
@@ -133,7 +113,14 @@ function Login() {
                                 />
                             </div>
 
-                            {state?.passwordChanged && <p role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">Password updated. Sign in with your new password.</p>}
+                            {state?.passwordChanged && (
+                                <p
+                                    role="status"
+                                    className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+                                >
+                                    Password updated. Sign in with your new password.
+                                </p>
+                            )}
                             {message && (
                                 <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
                                     {message}
@@ -145,20 +132,15 @@ function Login() {
                                 disabled={loading}
                                 className="h-12 w-full rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                {loading
-                                    ? "Signing in..."
-                                    : "Sign in"}
+                                {loading ? "Signing in..." : "Sign in"}
                             </button>
                         </div>
 
                         <div className="mt-7 text-center text-sm text-gray-500">
                             Don't have an account?
-
                             <button
                                 type="button"
-                                onClick={() =>
-                                    navigate("/register")
-                                }
+                                onClick={() => navigate("/register")}
                                 className="ml-1 font-semibold text-indigo-600 transition hover:text-indigo-700"
                             >
                                 Create account

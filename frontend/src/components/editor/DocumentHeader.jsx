@@ -1,8 +1,4 @@
-import {
-    useContext,
-    useEffect,
-    useState
-} from "react";
+import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import { getUserProfile } from "../../utils/userProfile";
 
@@ -25,11 +21,9 @@ function DocumentHeader({
     onShowCollaborators,
     onShowHistory
 }) {
-    const { user } =
-        useContext(AuthContext);
+    const { user } = useContext(AuthContext);
 
-    const [profileOpen, setProfileOpen] =
-        useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
 
     useEffect(() => {
         if (!editingTitle) {
@@ -46,22 +40,12 @@ function DocumentHeader({
             }
         };
 
-        window.addEventListener(
-            "keydown",
-            handleKeyDown
-        );
+        window.addEventListener("keydown", handleKeyDown);
 
         return () => {
-            window.removeEventListener(
-                "keydown",
-                handleKeyDown
-            );
+            window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [
-        editingTitle,
-        renameDocument,
-        cancelRename
-    ]);
+    }, [editingTitle, renameDocument, cancelRename]);
 
     const { name: userName, initial: userInitial } = getUserProfile(user);
 
@@ -75,56 +59,33 @@ function DocumentHeader({
         }
 
         const handleClickAway = (event) => {
-            const profileArea =
-                document.getElementById(
-                    "document-profile-area"
-                );
+            const profileArea = document.getElementById("document-profile-area");
 
-            if (
-                profileArea &&
-                !profileArea.contains(
-                    event.target
-                )
-            ) {
+            if (profileArea && !profileArea.contains(event.target)) {
                 setProfileOpen(false);
             }
         };
 
-        document.addEventListener(
-            "mousedown",
-            handleClickAway
-        );
+        document.addEventListener("mousedown", handleClickAway);
 
         return () => {
-            document.removeEventListener(
-                "mousedown",
-                handleClickAway
-            );
+            document.removeEventListener("mousedown", handleClickAway);
         };
     }, [profileOpen]);
 
     return (
         <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur transition-colors duration-200 dark:border-gray-800 dark:bg-gray-950/95">
-
             <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-
                 {/* LEFT SIDE */}
 
                 <div className="min-w-0 flex-1">
-
                     {editingTitle ? (
-
                         <div className="flex flex-wrap items-center gap-2">
-
                             <input
                                 type="text"
                                 value={newTitle}
                                 autoFocus
-                                onChange={(event) =>
-                                    setNewTitle(
-                                        event.target.value
-                                    )
-                                }
+                                onChange={(event) => setNewTitle(event.target.value)}
                                 className="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
                             />
 
@@ -144,18 +105,10 @@ function DocumentHeader({
                                 Cancel
                             </button>
 
-                            {renameMessage && (
-                                <p className="w-full text-xs text-red-500">
-                                    {renameMessage}
-                                </p>
-                            )}
-
+                            {renameMessage && <p className="w-full text-xs text-red-500">{renameMessage}</p>}
                         </div>
-
                     ) : (
-
                         <div className="flex min-w-0 items-center gap-2">
-
                             <button
                                 type="button"
                                 onClick={onBack}
@@ -171,13 +124,11 @@ function DocumentHeader({
                                 title={title}
                                 className="truncate text-base font-semibold text-gray-900 dark:text-white sm:text-lg"
                             >
-                                {title ||
-                                    "Untitled Document"}
+                                {title || "Untitled Document"}
                             </h1>
 
                             {role === "owner" && (
                                 <div className="flex shrink-0 items-center gap-1">
-
                                     <button
                                         type="button"
                                         onClick={startRename}
@@ -194,25 +145,18 @@ function DocumentHeader({
                                         className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
                                         title="Delete document"
                                     >
-                                        {deleting
-                                            ? "..."
-                                            : "🗑️"}
+                                        {deleting ? "..." : "🗑️"}
                                     </button>
-
                                 </div>
                             )}
-
                         </div>
                     )}
-
                 </div>
 
                 {/* RIGHT SIDE */}
 
                 {!editingTitle && (
-
                     <div className="relative flex shrink-0 items-center gap-3">
-
                         {/* SAVE */}
 
                         {role !== "viewer" && (
@@ -225,13 +169,11 @@ function DocumentHeader({
                                 {saving ? (
                                     <>
                                         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-
                                         Saving...
                                     </>
                                 ) : (
                                     <>
                                         <span>✓</span>
-
                                         Save
                                     </>
                                 )}
@@ -240,18 +182,10 @@ function DocumentHeader({
 
                         {/* PROFILE */}
 
-                        <div
-                            id="document-profile-area"
-                            className="relative"
-                        >
-
+                        <div id="document-profile-area" className="relative">
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setProfileOpen(
-                                        (prev) => !prev
-                                    )
-                                }
+                                onClick={() => setProfileOpen((prev) => !prev)}
                                 className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white shadow-sm ring-2 ring-indigo-100 transition hover:bg-indigo-700 hover:ring-indigo-200 dark:bg-indigo-500 dark:ring-indigo-950 dark:hover:bg-indigo-400"
                                 title={userName}
                                 aria-label="Account options"
@@ -262,33 +196,23 @@ function DocumentHeader({
                             {/* PROFILE MENU */}
 
                             {profileOpen && (
-
                                 <div className="absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-2xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-800 dark:bg-gray-900">
-
                                     {/* USER INFO */}
 
                                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 dark:bg-gray-800">
-
                                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white dark:bg-indigo-500">
                                             {userInitial}
                                         </div>
 
                                         <div className="min-w-0">
-
                                             <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
                                                 {userName}
                                             </p>
 
                                             <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                                                {role === "owner"
-                                                    ? "Owner"
-                                                    : role === "editor"
-                                                        ? "Editor"
-                                                        : "Viewer"}
+                                                {role === "owner" ? "Owner" : role === "editor" ? "Editor" : "Viewer"}
                                             </p>
-
                                         </div>
-
                                     </div>
 
                                     {/* DOCUMENT OPTIONS */}
@@ -298,9 +222,7 @@ function DocumentHeader({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setProfileOpen(
-                                                false
-                                            );
+                                            setProfileOpen(false);
 
                                             onShowHistory();
                                         }}
@@ -310,20 +232,15 @@ function DocumentHeader({
                                             ↶
                                         </span>
 
-                                        <span>
-                                            History
-                                        </span>
+                                        <span>History</span>
                                     </button>
-
 
                                     {/* MEMBERS — EVERYONE */}
 
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setProfileOpen(
-                                                false
-                                            );
+                                            setProfileOpen(false);
 
                                             onShowCollaborators();
                                         }}
@@ -333,11 +250,8 @@ function DocumentHeader({
                                             👥
                                         </span>
 
-                                        <span>
-                                            Members
-                                        </span>
+                                        <span>Members</span>
                                     </button>
-
 
                                     {/* SHARE — OWNER ONLY */}
 
@@ -345,9 +259,7 @@ function DocumentHeader({
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                setProfileOpen(
-                                                    false
-                                                );
+                                                setProfileOpen(false);
 
                                                 onShare();
                                             }}
@@ -357,20 +269,14 @@ function DocumentHeader({
                                                 ↗
                                             </span>
 
-                                            <span>
-                                                Share
-                                            </span>
+                                            <span>Share</span>
                                         </button>
                                     )}
-
                                 </div>
                             )}
-
                         </div>
-
                     </div>
                 )}
-
             </div>
         </header>
     );

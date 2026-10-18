@@ -6,9 +6,7 @@ const sessionFilter = (documentId, version) => ({
         ? { $or: [{ collaborationVersion: 0 }, { collaborationVersion: { $exists: false } }] }
         : { collaborationVersion: version })
 });
-const stateFilter = (state) => state === undefined
-    ? { yjsState: { $exists: false } }
-    : { yjsState: state };
+const stateFilter = (state) => (state === undefined ? { yjsState: { $exists: false } } : { yjsState: state });
 
 // Redis carries live updates. MongoDB compare-and-swap protects durable state,
 // including explicit saves that do not run the extension's automatic-store hook.
@@ -23,7 +21,8 @@ const createPersistence = ({ Document, createYjsDocument, renderContent, getDocu
         const { documentId, collaborationVersion } = getDocumentSession(documentName);
         for (let attempt = 0; attempt < 10; attempt++) {
             const stored = await readCurrent(documentId, collaborationVersion);
-            if (!stored) throw new Error("Document was restored or deleted. Reload to join the current collaboration session.");
+            if (!stored)
+                throw new Error("Document was restored or deleted. Reload to join the current collaboration session.");
             if (stored.yjsState) {
                 const document = new Y.Doc();
                 Y.applyUpdate(document, Buffer.from(stored.yjsState, "base64"));
@@ -31,10 +30,13 @@ const createPersistence = ({ Document, createYjsDocument, renderContent, getDocu
             }
             const seed = createYjsDocument(stored.content);
             try {
-                const result = await Document.updateOne({
-                    ...sessionFilter(documentId, collaborationVersion),
-                    $and: [stateFilter(stored.yjsState), { content: stored.content }]
-                }, { $set: { yjsState: Buffer.from(Y.encodeStateAsUpdate(seed)).toString("base64") } });
+                const result = await Document.updateOne(
+                    {
+                        ...sessionFilter(documentId, collaborationVersion),
+                        $and: [stateFilter(stored.yjsState), { content: stored.content }]
+                    },
+                    { $set: { yjsState: Buffer.from(Y.encodeStateAsUpdate(seed)).toString("base64") } }
+                );
                 // Persist one canonical seed so simultaneous first joins cannot
                 // create two independent copies of the initial HTML in Yjs.
                 if (result.matchedCount) return seed;
@@ -57,10 +59,13 @@ const createPersistence = ({ Document, createYjsDocument, renderContent, getDocu
                 if (stored.yjsState) Y.applyUpdate(merged, Buffer.from(stored.yjsState, "base64"));
                 Y.applyUpdate(merged, Y.encodeStateAsUpdate(document));
                 const update = Y.encodeStateAsUpdate(merged);
-                const result = await Document.updateOne({
-                    ...sessionFilter(documentId, collaborationVersion),
-                    $and: [stateFilter(stored.yjsState)]
-                }, { $set: { content: renderContent(merged), yjsState: Buffer.from(update).toString("base64") } });
+                const result = await Document.updateOne(
+                    {
+                        ...sessionFilter(documentId, collaborationVersion),
+                        $and: [stateFilter(stored.yjsState)]
+                    },
+                    { $set: { content: renderContent(merged), yjsState: Buffer.from(update).toString("base64") } }
+                );
                 if (result.matchedCount) {
                     // Bring this instance up to date with edits already persisted
                     // by a peer; the Redis extension forwards newly merged edits.

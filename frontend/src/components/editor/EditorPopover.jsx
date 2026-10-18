@@ -10,15 +10,19 @@ export default function EditorPopover({ anchor, onClose, children, className, ..
             const box = anchor.getBoundingClientRect();
             const menu = ref.current;
             const left = Math.max(8, Math.min(box.left, window.innerWidth - menu.offsetWidth - 8));
-            const top = box.bottom + menu.offsetHeight + 8 <= window.innerHeight
-                ? box.bottom + 8 : Math.max(8, box.top - menu.offsetHeight - 8);
+            const top =
+                box.bottom + menu.offsetHeight + 8 <= window.innerHeight
+                    ? box.bottom + 8
+                    : Math.max(8, box.top - menu.offsetHeight - 8);
             menu.style.left = `${left}px`;
             menu.style.top = `${top}px`;
         };
         const outside = (event) => {
             if (!ref.current.contains(event.target) && !anchor.contains(event.target)) onClose();
         };
-        const escape = (event) => { if (event.key === "Escape") onClose(); };
+        const escape = (event) => {
+            if (event.key === "Escape") onClose();
+        };
         position();
         window.addEventListener("resize", position);
         window.addEventListener("scroll", position, true);
@@ -32,8 +36,14 @@ export default function EditorPopover({ anchor, onClose, children, className, ..
         };
     }, [anchor, onClose]);
     return createPortal(
-        <div ref={ref} className={className} style={{ position: "fixed", zIndex: 100, maxWidth: "calc(100vw - 16px)" }} {...props}>
+        <div
+            ref={ref}
+            className={className}
+            style={{ position: "fixed", zIndex: 100, maxWidth: "calc(100vw - 16px)" }}
+            {...props}
+        >
             {children}
-        </div>, document.body
+        </div>,
+        document.body
     );
 }

@@ -1,9 +1,6 @@
 const { redisClient } = require("../../config/redis");
 
-const draftKeys = (documentId) => [
-    `document:${documentId}:content`,
-    `document:${documentId}:draft-revision`
-];
+const draftKeys = (documentId) => [`document:${documentId}:content`, `document:${documentId}:draft-revision`];
 
 const readDraft = async (documentId) => {
     const [content, revisionValue] = await redisClient.mGet(draftKeys(documentId));
@@ -16,13 +13,16 @@ const readDraft = async (documentId) => {
 // Never delete a newer draft that arrived while a save/restore was in progress.
 const deleteDraftIfUnchanged = async (documentId, draft) => {
     if (!draft) return 0;
-    return redisClient.eval(`
+    return redisClient.eval(
+        `
         local revision = redis.call("GET", KEYS[2]) or "0"
         if redis.call("GET", KEYS[1]) == ARGV[1] and revision == ARGV[2] then
             return redis.call("DEL", KEYS[1], KEYS[2])
         end
         return 0
-    `, { keys: draftKeys(documentId), arguments: [draft.content, String(draft.revision)] });
+    `,
+        { keys: draftKeys(documentId), arguments: [draft.content, String(draft.revision)] }
+    );
 };
 
 module.exports = { draftKeys, readDraft, deleteDraftIfUnchanged };

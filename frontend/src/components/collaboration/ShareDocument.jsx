@@ -1,36 +1,24 @@
 import { useState } from "react";
 import api from "../../services/api";
 
-function ShareDocument({
-    documentId,
-    onSuccess
-}) {
-    const [email, setEmail] =
-        useState("");
+function ShareDocument({ documentId, onSuccess }) {
+    const [email, setEmail] = useState("");
 
-    const [role, setRole] =
-        useState("editor");
+    const [role, setRole] = useState("editor");
 
-    const [message, setMessage] =
-        useState("");
+    const [message, setMessage] = useState("");
 
-    const [sending, setSending] =
-        useState(false);
+    const [sending, setSending] = useState(false);
 
-    const [error, setError] =
-        useState("");
+    const [error, setError] = useState("");
 
-    const [success, setSuccess] =
-        useState("");
+    const [success, setSuccess] = useState("");
 
     const sendRequest = async () => {
-        const cleanEmail =
-            email.trim();
+        const cleanEmail = email.trim();
 
         if (!cleanEmail) {
-            setError(
-                "Please enter the user's email"
-            );
+            setError("Please enter the user's email");
 
             return;
         }
@@ -40,18 +28,13 @@ function ShareDocument({
             setError("");
             setSuccess("");
 
-            await api.post(
-                `/documents/${documentId}/share-request`,
-                {
-                    email: cleanEmail,
-                    role,
-                    message
-                }
-            );
+            await api.post(`/documents/${documentId}/share-request`, {
+                email: cleanEmail,
+                role,
+                message
+            });
 
-            setSuccess(
-                "Collaboration request sent successfully"
-            );
+            setSuccess("Collaboration request sent successfully");
 
             setEmail("");
             setMessage("");
@@ -60,18 +43,10 @@ function ShareDocument({
             if (onSuccess) {
                 onSuccess();
             }
-
         } catch (error) {
-            console.log(
-                error.response?.data ||
-                error
-            );
+            console.log(error.response?.data || error);
 
-            setError(
-                error.response?.data?.message ||
-                "Failed to send collaboration request"
-            );
-
+            setError(error.response?.data?.message || "Failed to send collaboration request");
         } finally {
             setSending(false);
         }
@@ -79,11 +54,8 @@ function ShareDocument({
 
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
-
             <div className="mb-6">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Share document
-                </h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Share document</h2>
 
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Send a collaboration request to another user.
@@ -91,20 +63,13 @@ function ShareDocument({
             </div>
 
             <div className="space-y-4">
-
                 <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                        Email
-                    </label>
+                    <label className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Email</label>
 
                     <input
                         type="email"
                         value={email}
-                        onChange={(event) =>
-                            setEmail(
-                                event.target.value
-                            )
-                        }
+                        onChange={(event) => setEmail(event.target.value)}
                         placeholder="user@example.com"
                         className="h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
                     />
@@ -117,20 +82,12 @@ function ShareDocument({
 
                     <select
                         value={role}
-                        onChange={(event) =>
-                            setRole(
-                                event.target.value
-                            )
-                        }
+                        onChange={(event) => setRole(event.target.value)}
                         className="h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
                     >
-                        <option value="editor">
-                            Editor
-                        </option>
+                        <option value="editor">Editor</option>
 
-                        <option value="viewer">
-                            Viewer
-                        </option>
+                        <option value="viewer">Viewer</option>
                     </select>
                 </div>
 
@@ -141,11 +98,7 @@ function ShareDocument({
 
                     <textarea
                         value={message}
-                        onChange={(event) =>
-                            setMessage(
-                                event.target.value
-                            )
-                        }
+                        onChange={(event) => setMessage(event.target.value)}
                         placeholder="Add a message..."
                         rows={3}
                         className="w-full resize-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
@@ -173,16 +126,13 @@ function ShareDocument({
                     {sending ? (
                         <>
                             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-
                             Sending...
                         </>
                     ) : (
                         "Send request"
                     )}
                 </button>
-
             </div>
-
         </div>
     );
 }

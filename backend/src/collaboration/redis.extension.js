@@ -10,7 +10,9 @@ class CoordinatedRedis extends Redis {
             this.locks.delete(resource);
         }
         const lock = await this.redlock.acquire([resource], this.configuration.lockTimeout, {
-            retryCount: 20, retryDelay: 50, retryJitter: 25
+            retryCount: 20,
+            retryDelay: 50,
+            retryJitter: 25
         });
         // v3.4.0 drops the returned lock. Its afterStoreDocument hook needs this
         // entry to release it instead of blocking peer saves until TTL expiry.

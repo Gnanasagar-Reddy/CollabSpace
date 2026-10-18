@@ -20,13 +20,21 @@ export function createCollaborationSaver(provider, document, timeoutMs = 10000) 
         else request.resolve();
     };
     const rejectAll = () => {
-        for (const id of pending.keys()) finish(id, new Error("Collaboration disconnected before save was confirmed. Please reconnect and retry."));
+        for (const id of pending.keys())
+            finish(id, new Error("Collaboration disconnected before save was confirmed. Please reconnect and retry."));
     };
     const onStateless = ({ payload }) => {
         let response;
-        try { response = JSON.parse(payload); } catch { return; }
+        try {
+            response = JSON.parse(payload);
+        } catch {
+            return;
+        }
         if (response?.type !== "document-persisted") return;
-        finish(response.requestId, response.ok === true ? null : new Error(response.message || "The server could not save this document."));
+        finish(
+            response.requestId,
+            response.ok === true ? null : new Error(response.message || "The server could not save this document.")
+        );
     };
     provider.on("stateless", onStateless);
     provider.on("close", rejectAll);
@@ -34,17 +42,30 @@ export function createCollaborationSaver(provider, document, timeoutMs = 10000) 
 
     const flush = () => {
         if (disposed || !provider.isAuthenticated || provider.configuration.websocketProvider.status !== "connected") {
-            return Promise.reject(new Error("Connect to collaboration before saving. Your changes have not been confirmed."));
+            return Promise.reject(
+                new Error("Connect to collaboration before saving. Your changes have not been confirmed.")
+            );
         }
         const requestId = crypto.randomUUID();
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => finish(requestId, new Error("Save confirmation timed out. Please retry before leaving.")), timeoutMs);
+            const timer = setTimeout(
+                () => finish(requestId, new Error("Save confirmation timed out. Please retry before leaving.")),
+                timeoutMs
+            );
             pending.set(requestId, { resolve, reject, timer });
             try {
                 // Include the complete CRDT update, including deletes, so the
                 // acknowledgement cannot race an earlier asynchronous sync message.
-                provider.sendStateless(JSON.stringify({ type: "persist-document", requestId, update: toBase64(Y.encodeStateAsUpdate(document)) }));
-            } catch (error) { finish(requestId, error); }
+                provider.sendStateless(
+                    JSON.stringify({
+                        type: "persist-document",
+                        requestId,
+                        update: toBase64(Y.encodeStateAsUpdate(document))
+                    })
+                );
+            } catch (error) {
+                finish(requestId, error);
+            }
         });
     };
     const destroy = () => {

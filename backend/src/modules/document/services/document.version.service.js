@@ -3,37 +3,23 @@ const Document = require("../document.model");
 const ApiError = require("../../../utils/ApiError");
 const { getDocumentAccess } = require("../document.access");
 
-const getDocumentVersions = async (
-    documentId,
-    userId
-) => {
-    const document =
-        await Document.findById(documentId);
+const getDocumentVersions = async (documentId, userId) => {
+    const document = await Document.findById(documentId);
 
     if (!document) {
-        throw new ApiError(
-            404,
-            "Document not found"
-        );
+        throw new ApiError(404, "Document not found");
     }
 
     const { hasAccess } = getDocumentAccess(document, userId);
 
     if (!hasAccess) {
-        throw new ApiError(
-            403,
-            "You do not have access to this document"
-        );
+        throw new ApiError(403, "You do not have access to this document");
     }
 
-    const versions = await DocumentVersion
-        .find({
-            document: documentId
-        })
-        .populate(
-            "createdBy",
-            "name email"
-        )
+    const versions = await DocumentVersion.find({
+        document: documentId
+    })
+        .populate("createdBy", "name email")
         .sort({
             version: -1
         })

@@ -13,26 +13,24 @@ if (process.env.TRUST_PROXY === "true") {
     app.set("trust proxy", 1);
 }
 
-app.use(cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
-    credentials: true
-}));
+app.use(
+    cors({
+        origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+        credentials: true
+    })
+);
 
 app.use(express.json());
 app.use(cookieParser());
 
-
 // Routes
 
 app.get("/", (req, res) => {
-
     res.json({
         success: true,
         message: "CollabSpace Backend Running"
     });
-
 });
-
 
 // Health check
 
@@ -44,22 +42,12 @@ app.get("/health", (req, res) => {
     });
 });
 
+app.use("/api/auth", authRoutes);
 
-app.use(
-    "/api/auth",
-    authRoutes
-);
-
-
-app.use(
-    "/api/documents",
-    documentRoutes
-);
-
+app.use("/api/documents", documentRoutes);
 
 // Error middleware should always be last
 
 app.use(errorHandler);
-
 
 module.exports = app;

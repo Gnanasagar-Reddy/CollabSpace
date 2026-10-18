@@ -131,14 +131,14 @@ This draft queue is a separate backend path; normal typing in the current Tiptap
 
 ## Access Model
 
-| Action | Owner | Editor | Viewer |
-| --- | :---: | :---: | :---: |
-| Read a document and view presence | Yes | Yes | Yes |
-| View version history | Yes | Yes | Yes |
-| Edit content and rename | Yes | Yes | No |
-| Save snapshots and restore versions | Yes | Yes | No |
-| Invite users and manage collaborator roles | Yes | No | No |
-| Delete the document | Yes | No | No |
+| Action                                     | Owner | Editor | Viewer |
+| ------------------------------------------ | :---: | :----: | :----: |
+| Read a document and view presence          |  Yes  |  Yes   |  Yes   |
+| View version history                       |  Yes  |  Yes   |  Yes   |
+| Edit content and rename                    |  Yes  |  Yes   |   No   |
+| Save snapshots and restore versions        |  Yes  |  Yes   |   No   |
+| Invite users and manage collaborator roles |  Yes  |   No   |   No   |
+| Delete the document                        |  Yes  |   No   |   No   |
 
 Invitation acceptance updates document access and invitation status in a transaction. Sharing requires the recipient to have a registered account; the application does not send invitation emails.
 
@@ -199,7 +199,7 @@ VITE_SOCKET_URL=http://localhost
 VITE_COLLABORATION_URL=ws://localhost/collaboration
 ```
 
-All three URLs point through Nginx. `VITE_API_URL` includes `/api`; the collaboration URL includes `/collaboration`. Restart Vite after changing these values. Example files are provided in `backend/.env.example` and `frontend/.env.example`.
+All three URLs point through Nginx. `VITE_API_URL` includes `/api`; the collaboration URL includes `/collaboration`. Restart Vite after changing these values. Each package uses its own `.env` file; these files are excluded from Git. For a fresh clone, create them using the settings shown above.
 
 ### 4. Start the application
 
@@ -254,26 +254,27 @@ For a single API and Hocuspocus process without Nginx, use the backend `dev` and
 
 Authentication routes are under `/api/auth`. Document routes are under `/api/documents` and require `Authorization: Bearer <accessToken>`.
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Create an account |
-| POST | `/api/auth/login` | Sign in and set the refresh cookie |
-| POST | `/api/auth/refresh-token` | Rotate the refresh token and issue an access token |
-| POST | `/api/auth/logout` | Revoke the supplied refresh session and clear its cookie |
-| GET | `/api/auth/me` | Read the authenticated user |
-| GET / POST | `/api/documents` | List accessible documents / create a document |
-| GET | `/api/documents/owned` | List owned documents |
-| GET | `/api/documents/shared` | List documents shared with the user |
-| GET / PUT / DELETE | `/api/documents/:id` | Read / update / delete a document |
-| POST | `/api/documents/:id/share-request` | Invite an existing user |
-| GET | `/api/documents/share-requests` | List received invitations |
-| PATCH | `/api/documents/share-requests/:requestId/accept` | Accept an invitation |
-| PATCH | `/api/documents/share-requests/:requestId/reject` | Reject an invitation |
-| PATCH / DELETE | `/api/documents/:id/collaborators/:userId` | Change a role / remove access |
-| POST | `/api/documents/:documentId/save` | Save a history snapshot |
-| DELETE | `/api/documents/:documentId/draft` | Discard the Redis draft |
-| GET | `/api/documents/:documentId/versions` | Read retained version history |
-| POST | `/api/documents/:documentId/versions/:versionId/restore` | Restore a retained version |
+| Method             | Endpoint                                                 | Purpose                                                             |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------- |
+| POST               | `/api/auth/register`                                     | Create an account                                                   |
+| POST               | `/api/auth/login`                                        | Sign in and set the refresh cookie                                  |
+| POST               | `/api/auth/refresh-token`                                | Rotate the refresh token and issue an access token                  |
+| POST               | `/api/auth/logout`                                       | Revoke the supplied refresh session and clear its cookie            |
+| PATCH              | `/api/auth/change-password`                              | Verify the current password, update it, and revoke refresh sessions |
+| GET                | `/api/auth/me`                                           | Read the authenticated user                                         |
+| GET / POST         | `/api/documents`                                         | List accessible documents / create a document                       |
+| GET                | `/api/documents/owned`                                   | List owned documents                                                |
+| GET                | `/api/documents/shared`                                  | List documents shared with the user                                 |
+| GET / PUT / DELETE | `/api/documents/:id`                                     | Read / update / delete a document                                   |
+| POST               | `/api/documents/:id/share-request`                       | Invite an existing user                                             |
+| GET                | `/api/documents/share-requests`                          | List received invitations                                           |
+| PATCH              | `/api/documents/share-requests/:requestId/accept`        | Accept an invitation                                                |
+| PATCH              | `/api/documents/share-requests/:requestId/reject`        | Reject an invitation                                                |
+| PATCH / DELETE     | `/api/documents/:id/collaborators/:userId`               | Change a role / remove access                                       |
+| POST               | `/api/documents/:documentId/save`                        | Save a history snapshot                                             |
+| DELETE             | `/api/documents/:documentId/draft`                       | Discard the Redis draft                                             |
+| GET                | `/api/documents/:documentId/versions`                    | Read retained version history                                       |
+| POST               | `/api/documents/:documentId/versions/:versionId/restore` | Restore a retained version                                          |
 
 Discarding a Redis draft does not undo CRDT changes already persisted by Hocuspocus. A CRDT client should confirm collaboration persistence before calling the snapshot endpoint, as the included frontend does.
 
@@ -307,41 +308,49 @@ CollabSpace/
 │   │   ├── services/           # Axios client and token refresh
 │   │   ├── socket/             # Socket.IO client
 │   │   └── utils/              # Save acknowledgement and UI helpers
-│   └── test/
 └── package.json                # Development process orchestration
 ```
 
 ## Development and Checks
 
-Run the existing regression tests from each package directory:
-
-```bash
-cd backend
-node --test
-```
-
-```bash
-cd frontend
-node --test
-```
-
-The suite includes isolated checks for authentication refresh, password validation and migration, invitation transactions, collaboration permissions, save acknowledgements, stale-session writes, legacy draft handling, and version retention. These checks use test fixtures and mocks; they do not replace running the complete application against MongoDB and Redis.
-
 From the repository root:
 
 ```bash
-npm --prefix frontend run lint
-npm --prefix frontend run build
+npm run format
+npm run check
+npm audit
+npm --prefix backend audit
+npm --prefix frontend audit
 ```
 
-The production frontend build is written to `frontend/dist`. Backend process commands are `npm --prefix backend start` and `npm --prefix backend run collaboration`.
+Formatting uses Prettier with a 120-column target, four-space indentation and LF line endings. Git attributes preserve
+those line endings across platforms. The check command validates formatting, runs frontend lint, and builds production
+assets. The frontend build is written to `frontend/dist`.
 
-The optional live scaling test starts three isolated HTTP/Socket.IO fixtures, three real Hocuspocus servers, and a temporary Docker Nginx container. It uses the existing Docker Redis with a unique namespace and an in-memory MongoDB model fixture; it does not modify application documents. It checks HTTP distribution, WebSocket distribution, cross-instance Yjs edits/deletions, awareness, reconnects, persistence merging, and Socket.IO broadcasts. Install both packages' dependencies, run `npm run infra:up` from the root, then run from `backend`:
+Development API and collaboration processes use Node's built-in watch mode; nodemon is not required. Production process
+commands remain `npm --prefix backend start` and `npm --prefix backend run collaboration`.
 
-```powershell
-$env:RUN_SCALING_INTEGRATION='1'
-node --test test/scaling.integration.test.js
-```
+Verification completed on 18 October 2026 before removing test files at the project owner's request:
+
+- 57 backend and 17 frontend regression checks passed, including password changes, token refresh, permissions,
+  invitation transactions, version retention, save acknowledgements, stale-session protection, data-loading retries,
+  cancellation, and dashboard filters.
+- A live application check passed against a disposable MongoDB replica set and Docker Redis. It covered registration,
+  login/logout, refresh rotation, document creation/rename/deletion, invitation acceptance/rejection, editor/viewer
+  permissions, actual Hocuspocus persistence, Socket.IO presence and room changes, 30-version retention, restoration,
+  and password changes. Temporary verification data and the MongoDB container were removed afterward.
+- A live Nginx/Redis check passed across three API fixtures and three Hocuspocus instances, covering load distribution,
+  cross-instance Yjs synchronization, awareness, reconnects, persistence merging, and Socket.IO broadcasts.
+- Frontend lint and production build passed. Package audits reported zero known vulnerabilities after compatible
+  dependency updates.
+
+The initial full workflow used a disposable local replica set while Atlas was unreachable. After the network change,
+the configured Atlas connection passed a direct ping and a read-only transaction. The application connection string
+and existing user documents were not changed.
+
+For a manual smoke check, start `npm run dev` and follow **Try collaboration** above. Also check dashboard search,
+owned/shared/recent/starred views, light/dark appearance, and Settings > Change password. Atlas must allow the machine's
+IP address for normal development startup.
 
 ## Deployment Notes
 

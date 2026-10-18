@@ -12,9 +12,7 @@ if (savedTheme === "dark") {
     document.documentElement.classList.remove("dark");
 }
 
-createRoot(
-    document.getElementById("root")
-).render(
+createRoot(document.getElementById("root")).render(
     <StrictMode>
         <AuthProvider>
             <App />

@@ -1,42 +1,27 @@
 const Document = require("../document.model");
-const DocumentVersion = require(
-    "../document.version.model"
-);
-const CollaborationRequest = require(
-    "../collaborationRequest.model"
-);
+const DocumentVersion = require("../document.version.model");
+const CollaborationRequest = require("../collaborationRequest.model");
 const ApiError = require("../../../utils/ApiError");
 const { getDocumentAccess } = require("../document.access");
 const { readDraft, deleteDraftIfUnchanged, draftKeys } = require("../document.draft");
-const { redisClient } =
-    require("../../../config/redis");
+const { redisClient } = require("../../../config/redis");
 
 const MAX_DOCUMENT_TITLE_LENGTH = 200;
-const MAX_DOCUMENT_CONTENT_LENGTH =
-    1_000_000;
+const MAX_DOCUMENT_CONTENT_LENGTH = 1_000_000;
 
 const validateTitle = (title) => {
     if (typeof title !== "string") {
-        throw new ApiError(
-            400,
-            "Document title must be text"
-        );
+        throw new ApiError(400, "Document title must be text");
     }
 
     const cleanTitle = title.trim();
 
     if (!cleanTitle) {
-        throw new ApiError(
-            400,
-            "Document title is required"
-        );
+        throw new ApiError(400, "Document title is required");
     }
 
     if (cleanTitle.length > MAX_DOCUMENT_TITLE_LENGTH) {
-        throw new ApiError(
-            400,
-            "Document title is too long"
-        );
+        throw new ApiError(400, "Document title is too long");
     }
 
     return cleanTitle;
@@ -44,45 +29,29 @@ const validateTitle = (title) => {
 
 const validateContent = (content) => {
     if (typeof content !== "string") {
-        throw new ApiError(
-            400,
-            "Document content must be text"
-        );
+        throw new ApiError(400, "Document content must be text");
     }
 
     if (content.length > MAX_DOCUMENT_CONTENT_LENGTH) {
-        throw new ApiError(
-            400,
-            "Document content is too large"
-        );
+        throw new ApiError(400, "Document content is too large");
     }
 
     return content;
 };
 
-const createDocument = async (
-    userId,
-    documentData
-) => {
-    const title = validateTitle(
-        documentData?.title
-    );
+const createDocument = async (userId, documentData) => {
+    const title = validateTitle(documentData?.title);
 
-    const content =
-        documentData?.content === undefined
-            ? ""
-            : validateContent(documentData.content);
+    const content = documentData?.content === undefined ? "" : validateContent(documentData.content);
 
-    const document =
-        await Document.create({
-            title,
-            content,
-            owner: userId
-        });
+    const document = await Document.create({
+        title,
+        content,
+        owner: userId
+    });
 
     return document;
 };
-
 
 const getUserDocuments = async (userId) => {
     const documents = await Document.find({
@@ -101,45 +70,26 @@ const getUserDocuments = async (userId) => {
         .lean();
 
     return documents.map((document) => {
-        const isOwner =
-            document.owner.toString() ===
-            userId.toString();
+        const isOwner = document.owner.toString() === userId.toString();
 
         return {
             ...document,
-            accessType: isOwner
-                ? "owned"
-                : "shared"
+            accessType: isOwner ? "owned" : "shared"
         };
     });
 };
 
-const getDocumentById = async (
-    documentId,
-    userId
-) => {
-    const document =
-        await Document.findById(
-            documentId
-        ).populate(
-            "collaborators.user",
-            "name email"
-        );
+const getDocumentById = async (documentId, userId) => {
+    const document = await Document.findById(documentId).populate("collaborators.user", "name email");
 
     if (!document) {
-        throw new ApiError(
-            404,
-            "Document not found"
-        );
+        throw new ApiError(404, "Document not found");
     }
 
     const { hasAccess, role } = getDocumentAccess(document, userId);
 
     if (!hasAccess) {
-        throw new ApiError(
-            403,
-            "You do not have access to this document"
-        );
+        throw new ApiError(403, "You do not have access to this document");
     }
 
     const draft = await readDraft(documentId);
@@ -153,59 +103,33 @@ const getDocumentById = async (
     };
 };
 
-const updateDocument = async (
-    documentId,
-    userId,
-    updateData
-) => {
-    if (
-        !updateData ||
-        typeof updateData !== "object" ||
-        Array.isArray(updateData)
-    ) {
-        throw new ApiError(
-            400,
-            "Document update data is required"
-        );
+const updateDocument = async (documentId, userId, updateData) => {
+    if (!updateData || typeof updateData !== "object" || Array.isArray(updateData)) {
+        throw new ApiError(400, "Document update data is required");
     }
 
-    const document =
-        await Document.findById(
-            documentId
-        );
+    const document = await Document.findById(documentId);
 
     if (!document) {
-        throw new ApiError(
-            404,
-            "Document not found"
-        );
+        throw new ApiError(404, "Document not found");
     }
 
     const { canEdit } = getDocumentAccess(document, userId);
 
     if (!canEdit) {
-        throw new ApiError(
-            403,
-            "You do not have edit permission"
-        );
+        throw new ApiError(403, "You do not have edit permission");
     }
 
-    const isTitleUpdate =
-        Object.hasOwn(updateData, "title");
+    const isTitleUpdate = Object.hasOwn(updateData, "title");
 
     if (isTitleUpdate) {
-        document.title = validateTitle(
-            updateData.title
-        );
+        document.title = validateTitle(updateData.title);
     }
 
-    const isContentUpdate =
-        updateData.content !== undefined;
+    const isContentUpdate = updateData.content !== undefined;
 
     if (isContentUpdate) {
-        document.content = validateContent(
-            updateData.content
-        );
+        document.content = validateContent(updateData.content);
         document.yjsState = "";
     }
 
@@ -217,7 +141,7 @@ const updateDocument = async (
                 $set: { content: document.content, yjsState: "", ...(isTitleUpdate ? { title: document.title } : {}) },
                 $inc: { autosaveRevision: 1 }
             },
-            { returnDocument: 'after' }
+            { returnDocument: "after" }
         );
         await deleteDraftIfUnchanged(documentId, draft);
         return savedDocument;
@@ -226,31 +150,17 @@ const updateDocument = async (
     return document;
 };
 
-const deleteDocument = async (
-    documentId,
-    userId
-) => {
-    const document =
-        await Document.findById(
-            documentId
-        );
+const deleteDocument = async (documentId, userId) => {
+    const document = await Document.findById(documentId);
 
     if (!document) {
-        throw new ApiError(
-            404,
-            "Document not found"
-        );
+        throw new ApiError(404, "Document not found");
     }
 
-    const isOwner =
-        document.owner.toString() ===
-        userId.toString();
+    const isOwner = document.owner.toString() === userId.toString();
 
     if (!isOwner) {
-        throw new ApiError(
-            403,
-            "Only the owner can delete this document"
-        );
+        throw new ApiError(403, "Only the owner can delete this document");
     }
 
     await Promise.all([
@@ -260,10 +170,7 @@ const deleteDocument = async (
         CollaborationRequest.deleteMany({
             document: documentId
         }),
-        redisClient.del([
-            ...draftKeys(documentId),
-            `document:${documentId}:presence`
-        ])
+        redisClient.del([...draftKeys(documentId), `document:${documentId}:presence`])
     ]);
 
     await Document.deleteOne({

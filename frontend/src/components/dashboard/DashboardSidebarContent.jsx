@@ -4,8 +4,15 @@ import { getUserProfile } from "../../utils/userProfile";
 const navigateDirectly = (callback) => callback();
 
 export function DashboardNavigation({
-    activeView, onOverview, onMyDocuments, onSharedDocuments, onRecent, onStarred,
-    onNavigate = navigateDirectly, showActivity = true, children
+    activeView,
+    onOverview,
+    onMyDocuments,
+    onSharedDocuments,
+    onRecent,
+    onStarred,
+    onNavigate = navigateDirectly,
+    showActivity = true,
+    children
 }) {
     const navigation = [
         { view: "all", label: "Overview", icon: "▣", onClick: onOverview },
@@ -13,9 +20,10 @@ export function DashboardNavigation({
         { view: "shared", label: "Shared with me", icon: "👥", onClick: onSharedDocuments }
     ];
 
-    const getNavClass = (view) => activeView === view
-        ? "flex w-full items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400"
-        : "mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white";
+    const getNavClass = (view) =>
+        activeView === view
+            ? "flex w-full items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400"
+            : "mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white";
 
     return (
         <nav className="flex-1 px-3 py-6">
@@ -31,14 +39,16 @@ export function DashboardNavigation({
             <p className="mb-3 mt-8 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                 Activity
             </p>
-            {showActivity && <>
-                <button type="button" onClick={() => onNavigate(onRecent)} className={getNavClass("recent")}>
-                    <span>◷</span> Recent
-                </button>
-                <button type="button" onClick={() => onNavigate(onStarred)} className={getNavClass("starred")}>
-                    <span>★</span> Starred
-                </button>
-            </>}
+            {showActivity && (
+                <>
+                    <button type="button" onClick={() => onNavigate(onRecent)} className={getNavClass("recent")}>
+                        <span>◷</span> Recent
+                    </button>
+                    <button type="button" onClick={() => onNavigate(onStarred)} className={getNavClass("starred")}>
+                        <span>★</span> Starred
+                    </button>
+                </>
+            )}
         </nav>
     );
 }
@@ -52,7 +62,11 @@ export function DashboardSidebarFooter({ user, onLogout, onSettings, mobile = fa
     return (
         <div className="border-t border-gray-100 p-3 dark:border-gray-800">
             <div className="flex items-center gap-2">
-                <button type="button" onClick={onSettings} className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white">
+                <button
+                    type="button"
+                    onClick={onSettings}
+                    className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+                >
                     <span>⚙</span> Settings
                 </button>
                 <ThemeToggle />
@@ -65,7 +79,9 @@ export function DashboardSidebarFooter({ user, onLogout, onSettings, mobile = fa
                     <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">{userName}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Workspace member</p>
                 </div>
-                <button type="button" onClick={onLogout} className={logoutClass}>Logout</button>
+                <button type="button" onClick={onLogout} className={logoutClass}>
+                    Logout
+                </button>
             </div>
         </div>
     );

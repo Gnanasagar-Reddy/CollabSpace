@@ -20,8 +20,12 @@ async function verifyPassword(password, hash) {
     if (isLegacyHash(hash)) return bcrypt.compare(password, hash);
     if (typeof hash !== "string" || !hash.startsWith(PREFIX)) return false;
     const [salt, encoded] = hash.slice(PREFIX.length).split("$");
-    if (!/^[a-f0-9]{32}$/.test(salt || "") || !/^[a-f0-9]{128}$/.test(encoded || "") ||
-        hash !== `${PREFIX}${salt}$${encoded}`) return false;
+    if (
+        !/^[a-f0-9]{32}$/.test(salt || "") ||
+        !/^[a-f0-9]{128}$/.test(encoded || "") ||
+        hash !== `${PREFIX}${salt}$${encoded}`
+    )
+        return false;
     const key = await derive(password, salt, 64, options);
     return timingSafeEqual(key, Buffer.from(encoded, "hex"));
 }

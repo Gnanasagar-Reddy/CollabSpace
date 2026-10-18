@@ -4,50 +4,28 @@ const logger = require("../utils/logger");
 const jwt = require("jsonwebtoken");
 const Y = require("yjs");
 const { Server } = require("@hocuspocus/server");
-const {
-    TiptapTransformer
-} = require("@hocuspocus/transformer");
-const {
-    generateHTML,
-    generateJSON
-} = require("@tiptap/html/server");
-const StarterKit =
-    require("@tiptap/starter-kit").default;
-const Underline =
-    require("@tiptap/extension-underline").default;
-const Link =
-    require("@tiptap/extension-link").default;
-const Highlight =
-    require("@tiptap/extension-highlight").default;
-const TextAlign =
-    require("@tiptap/extension-text-align").default;
-const {
-    TextStyle
-} = require("@tiptap/extension-text-style");
-const {
-    Color
-} = require("@tiptap/extension-color");
-const TaskList =
-    require("@tiptap/extension-task-list").default;
-const TaskItem =
-    require("@tiptap/extension-task-item").default;
-const {
-    Table
-} = require("@tiptap/extension-table");
-const TableRow =
-    require("@tiptap/extension-table-row").default;
-const TableHeader =
-    require("@tiptap/extension-table-header").default;
-const TableCell =
-    require("@tiptap/extension-table-cell").default;
+const { TiptapTransformer } = require("@hocuspocus/transformer");
+const { generateHTML, generateJSON } = require("@tiptap/html/server");
+const StarterKit = require("@tiptap/starter-kit").default;
+const Underline = require("@tiptap/extension-underline").default;
+const Link = require("@tiptap/extension-link").default;
+const Highlight = require("@tiptap/extension-highlight").default;
+const TextAlign = require("@tiptap/extension-text-align").default;
+const { TextStyle } = require("@tiptap/extension-text-style");
+const { Color } = require("@tiptap/extension-color");
+const TaskList = require("@tiptap/extension-task-list").default;
+const TaskItem = require("@tiptap/extension-task-item").default;
+const { Table } = require("@tiptap/extension-table");
+const TableRow = require("@tiptap/extension-table-row").default;
+const TableHeader = require("@tiptap/extension-table-header").default;
+const TableCell = require("@tiptap/extension-table-cell").default;
 const User = require("../modules/auth/user.model");
 const Document = require("../modules/document/document.model");
 const { getDocumentAccess } = require("../modules/document/document.access");
 const { createRedisExtension } = require("./redis.extension");
 const { createPersistence } = require("./document.persistence");
 
-const COLLABORATION_PORT =
-    process.env.COLLABORATION_PORT || 1234;
+const COLLABORATION_PORT = process.env.COLLABORATION_PORT || 1234;
 
 const editorExtensions = [
     StarterKit.configure({
@@ -66,10 +44,7 @@ const editorExtensions = [
     TextStyle,
     Color,
     TextAlign.configure({
-        types: [
-            "heading",
-            "paragraph"
-        ]
+        types: ["heading", "paragraph"]
     }),
     TaskList,
     TaskItem.configure({
@@ -84,9 +59,7 @@ const editorExtensions = [
 ];
 
 const getDocumentSession = (documentName) => {
-    const match = documentName.match(
-        /^document_([a-f\d]{24})(?:_v(\d+))?$/i
-    );
+    const match = documentName.match(/^document_([a-f\d]{24})(?:_v(\d+))?$/i);
 
     if (!match) {
         throw new Error("Invalid document name");
@@ -141,18 +114,25 @@ const refreshActivePermissions = async () => {
     if (checkingPermissions) return;
     checkingPermissions = true;
     try {
-        await Promise.all([...activeRooms].map(async ([documentName, connections]) => {
-            const { documentId, collaborationVersion } = getDocumentSession(documentName);
-            try {
-                const document = await Document.findById(documentId).select("owner collaborators collaborationVersion");
-                for (const connection of [...connections]) {
-                    try { applyCurrentPermissions(connection, document, collaborationVersion); }
-                    catch { closeForPermissions(connection); }
+        await Promise.all(
+            [...activeRooms].map(async ([documentName, connections]) => {
+                const { documentId, collaborationVersion } = getDocumentSession(documentName);
+                try {
+                    const document = await Document.findById(documentId).select(
+                        "owner collaborators collaborationVersion"
+                    );
+                    for (const connection of [...connections]) {
+                        try {
+                            applyCurrentPermissions(connection, document, collaborationVersion);
+                        } catch {
+                            closeForPermissions(connection);
+                        }
+                    }
+                } catch {
+                    for (const connection of [...connections]) closeForPermissions(connection);
                 }
-            } catch {
-                for (const connection of [...connections]) closeForPermissions(connection);
-            }
-        }));
+            })
+        );
     } finally {
         checkingPermissions = false;
     }
@@ -164,25 +144,16 @@ const stopPermissionChecks = () => {
 };
 
 const createYjsDocument = (content) => {
-    const contentJson = generateJSON(
-        content || "",
-        editorExtensions
-    );
+    const contentJson = generateJSON(content || "", editorExtensions);
 
-    return TiptapTransformer.toYdoc(
-        contentJson,
-        "default",
-        editorExtensions
-    );
+    return TiptapTransformer.toYdoc(contentJson, "default", editorExtensions);
 };
 
 const { loadDocument, storeDocument } = createPersistence({
     Document,
     createYjsDocument,
     getDocumentSession,
-    renderContent: (document) => generateHTML(
-        TiptapTransformer.fromYdoc(document, "default"), editorExtensions
-    )
+    renderContent: (document) => generateHTML(TiptapTransformer.fromYdoc(document, "default"), editorExtensions)
 });
 
 const pendingStores = new Map();
@@ -209,52 +180,32 @@ const collaborationServer = new Server({
 
     maxDebounce: 1000,
 
-    async onAuthenticate({
-        token,
-        documentName,
-        connectionConfig
-    }) {
+    async onAuthenticate({ token, documentName, connectionConfig }) {
         if (!token) {
-            throw new Error(
-                "Authentication required"
-            );
+            throw new Error("Authentication required");
         }
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_ACCESS_SECRET
-        );
+        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
 
-        const user = await User.findById(
-            decoded.userId
-        ).select("-password");
+        const user = await User.findById(decoded.userId).select("-password");
 
         if (!user) {
-            throw new Error(
-                "User not found"
-            );
+            throw new Error("User not found");
         }
 
         const { documentId, collaborationVersion } = getDocumentSession(documentName);
 
-        const document =
-            await Document.findById(
-                documentId
-            );
+        const document = await Document.findById(documentId);
 
         if (!document) {
-            throw new Error(
-                "Document not found"
-            );
+            throw new Error("Document not found");
         }
 
         assertCurrentSession(document, collaborationVersion);
         const { hasAccess, role } = getDocumentAccess(document, user._id);
 
         if (!hasAccess) {
-            throw new Error(
-                "You do not have access to this document"
-            );
+            throw new Error("You do not have access to this document");
         }
 
         connectionConfig.readOnly = role === "viewer";
@@ -262,8 +213,7 @@ const collaborationServer = new Server({
         logger.debug(`Authenticated document ${documentId} (${role})`);
 
         return {
-            userId:
-                user._id.toString(),
+            userId: user._id.toString(),
             documentId,
             role
         };
@@ -282,8 +232,10 @@ const collaborationServer = new Server({
             if (!activeRooms.size) stopPermissionChecks();
         });
         if (!permissionTimer) {
-            permissionTimer = setInterval(() =>
-                refreshActivePermissions().catch((error) => logger.error("Permission check failed", error)), 1000);
+            permissionTimer = setInterval(
+                () => refreshActivePermissions().catch((error) => logger.error("Permission check failed", error)),
+                1000
+            );
             permissionTimer.unref();
         }
         // Covers a permission change between authentication and connection setup.
@@ -301,10 +253,7 @@ const collaborationServer = new Server({
         return loadDocument(documentName);
     },
 
-    async onStoreDocument({
-        document,
-        documentName
-    }) {
+    async onStoreDocument({ document, documentName }) {
         try {
             await persistDocument(document, documentName);
         } catch (error) {
@@ -316,39 +265,49 @@ const collaborationServer = new Server({
 
     async onStateless({ document, documentName, connection, payload }) {
         let request;
-        try { request = JSON.parse(payload); } catch { return; }
-        if (request?.type !== "persist-document" || typeof request.requestId !== "string" || request.requestId.length > 100) return;
+        try {
+            request = JSON.parse(payload);
+        } catch {
+            return;
+        }
+        if (
+            request?.type !== "persist-document" ||
+            typeof request.requestId !== "string" ||
+            request.requestId.length > 100
+        )
+            return;
         const response = { type: "document-persisted", requestId: request.requestId };
         try {
             await revalidateConnection({ documentName, connection });
             if (connection.readOnly) throw new Error("Read-only document");
-            if (typeof request.update !== "string" || request.update.length > 28_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(request.update)) {
+            if (
+                typeof request.update !== "string" ||
+                request.update.length > 28_000_000 ||
+                !/^[A-Za-z0-9+/]*={0,2}$/.test(request.update)
+            ) {
                 throw new Error("Invalid save update");
             }
             Y.applyUpdate(document, Buffer.from(request.update, "base64"));
-            if (!await persistDocument(document, documentName)) throw new Error("Document session changed");
+            if (!(await persistDocument(document, documentName))) throw new Error("Document session changed");
             connection.sendStateless(JSON.stringify({ ...response, ok: true }));
         } catch (error) {
             logger.error("Collaboration save failed", error);
-            connection.sendStateless(JSON.stringify({ ...response, ok: false, message: "Save was not confirmed. Check your document access and connection, then retry." }));
+            connection.sendStateless(
+                JSON.stringify({
+                    ...response,
+                    ok: false,
+                    message: "Save was not confirmed. Check your document access and connection, then retry."
+                })
+            );
         }
     },
 
-    async onConnect({
-        documentName
-    }) {
-        logger.debug(
-            `Collaboration connected: ${documentName}`
-        );
+    async onConnect({ documentName }) {
+        logger.debug(`Collaboration connected: ${documentName}`);
     },
 
-    async onDisconnect({
-        documentName,
-        context
-    }) {
-        logger.debug(
-            `Collaboration disconnected: ${documentName} User: ${context?.userId}`
-        );
+    async onDisconnect({ documentName, context }) {
+        logger.debug(`Collaboration disconnected: ${documentName} User: ${context?.userId}`);
     }
 });
 

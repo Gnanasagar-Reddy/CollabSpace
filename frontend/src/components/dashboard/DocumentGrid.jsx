@@ -1,13 +1,6 @@
 import DocumentCard from "./DocumentCard";
 
-function DocumentGrid({
-    documents,
-    onOpen,
-    onDelete,
-    deletingId,
-    starredIds = [],
-    onToggleStar
-}) {
+function DocumentGrid({ documents, onOpen, onDelete, deletingId, starredIds = [], onToggleStar }) {
     return (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {documents.map((document) => (
@@ -18,10 +11,7 @@ function DocumentGrid({
                     onDelete={onDelete}
                     starred={starredIds.includes(document._id)}
                     onToggleStar={onToggleStar}
-                    deleting={
-                        deletingId ===
-                        document._id
-                    }
+                    deleting={deletingId === document._id}
                 />
             ))}
         </div>

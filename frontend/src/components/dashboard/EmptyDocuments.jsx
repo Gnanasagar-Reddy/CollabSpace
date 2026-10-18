@@ -5,14 +5,10 @@ function EmptyDocuments({ onCreate }) {
                 📄
             </div>
 
-            <h2 className="mt-5 text-lg font-semibold text-gray-900 dark:text-white">
-                No documents yet
-            </h2>
+            <h2 className="mt-5 text-lg font-semibold text-gray-900 dark:text-white">No documents yet</h2>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500 dark:text-gray-400">
-                Create your first document and
-                start collaborating with your
-                team.
+                Create your first document and start collaborating with your team.
             </p>
 
             <button

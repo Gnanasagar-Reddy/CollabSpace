@@ -1,10 +1,4 @@
-function ExitConfirmModal({
-    onSaveAndExit,
-    onExitWithoutSaving,
-    onCancel,
-    saving,
-    canSave = false
-}) {
+function ExitConfirmModal({ onSaveAndExit, onExitWithoutSaving, onCancel, saving, canSave = false }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
@@ -12,9 +6,7 @@ function ExitConfirmModal({
                     💾
                 </div>
 
-                <h2 className="text-lg font-semibold text-gray-900">
-                    Leave this document?
-                </h2>
+                <h2 className="text-lg font-semibold text-gray-900">Leave this document?</h2>
 
                 <p className="mt-2 text-sm leading-6 text-gray-500">
                     {canSave
@@ -41,16 +33,16 @@ function ExitConfirmModal({
                         Exit
                     </button>
 
-                    {canSave && <button
-                        type="button"
-                        onClick={onSaveAndExit}
-                        disabled={saving}
-                        className="h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        {saving
-                            ? "Saving..."
-                            : "Save & Exit"}
-                    </button>}
+                    {canSave && (
+                        <button
+                            type="button"
+                            onClick={onSaveAndExit}
+                            disabled={saving}
+                            className="h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {saving ? "Saving..." : "Save & Exit"}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
