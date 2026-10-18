@@ -1,3 +1,4 @@
+const logger = require("../utils/logger");
 const mongoose = require("mongoose");
 
 const connectDB = async () => {
@@ -5,14 +6,14 @@ const connectDB = async () => {
         await mongoose.connect(
             process.env.MONGO_URI
         );
-        console.log(
+        logger.debug(
             "MongoDB Connected"
         );
 
     } catch (error) {
-        console.log(
+        logger.error(
             "Database Connection Failed:",
-            error.message
+            error
         );
         process.exit(1);
     }

@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const http = require("http");
 const mongoose = require("mongoose");
@@ -29,7 +29,7 @@ const startServer = async () => {
 
     server.listen(
         PORT,
-        "0.0.0.0",
+        process.env.HOST || "127.0.0.1",
         () => {
             console.log(
                 `Server running on port ${PORT}`

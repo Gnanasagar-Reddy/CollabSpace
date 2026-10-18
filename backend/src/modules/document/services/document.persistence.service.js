@@ -89,7 +89,7 @@ const createDocumentVersion = async (
                 }
             },
             {
-                new: true,
+                returnDocument: 'after',
                 session
             }
         ).select("+versionSequence");
@@ -299,7 +299,7 @@ const restoreDocumentVersion = async (
             }
         },
         {
-            new: true
+            returnDocument: 'after'
         }
     );
 

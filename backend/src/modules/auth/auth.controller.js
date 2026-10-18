@@ -116,7 +116,14 @@ const refreshToken = asyncHandler(async (req, res) => {
         "Token refreshed"
     );
 });
+const changePassword = asyncHandler(async (req, res) => {
+    await authService.changePassword(req.user._id, req.body?.currentPassword, req.body?.newPassword);
+    res.clearCookie("refreshToken", refreshTokenCookieOptions);
+    sendResponse(res, 200, null, "Password changed. Please sign in with your new password.");
+});
+
 module.exports = {
+    changePassword,
     register,
     login,
     refreshToken,

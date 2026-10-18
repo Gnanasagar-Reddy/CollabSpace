@@ -204,7 +204,7 @@ const acceptCollaborationRequest = async (
                     "collaborators.user": { $ne: userId }
                 },
                 { $push: { collaborators: { user: userId, role: request.role } } },
-                { new: true, runValidators: true, session }
+                { returnDocument: 'after', runValidators: true, session }
             );
             if (!grantedDocument) {
                 throw new ApiError(409, "Document permissions changed. Please try again.");
@@ -212,7 +212,7 @@ const acceptCollaborationRequest = async (
         }
 
         const acceptedRequest = await CollaborationRequest.findOneAndUpdate(
-            pendingRequest, { $set: { status: "accepted" } }, { new: true, session }
+            pendingRequest, { $set: { status: "accepted" } }, { returnDocument: 'after', session }
         );
         if (!acceptedRequest) {
             throw new ApiError(409, "Collaboration request is no longer pending");
@@ -234,7 +234,7 @@ const rejectCollaborationRequest = async (
         await CollaborationRequest.findOneAndUpdate(
             { _id: requestId, recipient: userId, status: "pending" },
             { $set: { status: "rejected" } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
     if (!request) {

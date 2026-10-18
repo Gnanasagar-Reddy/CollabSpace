@@ -1,10 +1,11 @@
 import { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import api from "../services/api";
 import { AuthContext } from "../context/AuthContext";
 
 function Login() {
     const navigate = useNavigate();
+    const { state } = useLocation();
     const { login } = useContext(AuthContext);
 
     const [form, setForm] = useState({
@@ -132,6 +133,7 @@ function Login() {
                                 />
                             </div>
 
+                            {state?.passwordChanged && <p role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">Password updated. Sign in with your new password.</p>}
                             {message && (
                                 <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
                                     {message}

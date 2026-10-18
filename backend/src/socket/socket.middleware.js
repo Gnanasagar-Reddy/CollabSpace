@@ -1,3 +1,4 @@
+const logger = require("../utils/logger");
 const jwt = require("jsonwebtoken");
 
 
@@ -32,7 +33,7 @@ const socketAuth = (socket, next) => {
     }
     catch (error) {
 
-        console.log(
+        logger.debug(
             "SOCKET JWT ERROR:",
             error.message
         );

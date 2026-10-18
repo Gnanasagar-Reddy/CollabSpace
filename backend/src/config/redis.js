@@ -1,3 +1,4 @@
+const logger = require("../utils/logger");
 const { createClient } = require("redis");
 
 
@@ -17,7 +18,7 @@ const socketSubscriber =
 redisClient.on(
     "error",
     (error) => {
-        console.log(
+        logger.error(
             "Redis Client Error:",
             error
         );
@@ -28,7 +29,7 @@ redisClient.on(
 socketPublisher.on(
     "error",
     (error) => {
-        console.log(
+        logger.error(
             "Socket.IO Publisher Error:",
             error
         );
@@ -39,7 +40,7 @@ socketPublisher.on(
 socketSubscriber.on(
     "error",
     (error) => {
-        console.log(
+        logger.error(
             "Socket.IO Subscriber Error:",
             error
         );
@@ -56,7 +57,7 @@ const connectRedis = async () => {
     await socketSubscriber.connect();
 
 
-    console.log(
+    logger.debug(
         "Redis connected"
     );
 

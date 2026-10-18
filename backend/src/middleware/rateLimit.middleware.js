@@ -33,7 +33,14 @@ const refreshLimiter = createLimiter("refresh", {
     limit: 60
 });
 
+const passwordLimiter = createLimiter("password", {
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true
+});
+
 module.exports = {
+    passwordLimiter,
     loginLimiter,
     registrationLimiter,
     refreshLimiter

@@ -33,7 +33,6 @@ const protect = async (req, res, next) => {
             process.env.JWT_ACCESS_SECRET
         );
 
-
         const user =
             await User.findById(
                 decoded.userId

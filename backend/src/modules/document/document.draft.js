@@ -13,11 +13,6 @@ const readDraft = async (documentId) => {
     return { content, revision };
 };
 
-const storeDraft = async (documentId, content, revision) => {
-    const [contentKey, revisionKey] = draftKeys(documentId);
-    await redisClient.multi().set(contentKey, content).set(revisionKey, String(revision)).exec();
-};
-
 // Never delete a newer draft that arrived while a save/restore was in progress.
 const deleteDraftIfUnchanged = async (documentId, draft) => {
     if (!draft) return 0;
@@ -30,4 +25,4 @@ const deleteDraftIfUnchanged = async (documentId, draft) => {
     `, { keys: draftKeys(documentId), arguments: [draft.content, String(draft.revision)] });
 };
 
-module.exports = { draftKeys, readDraft, storeDraft, deleteDraftIfUnchanged };
+module.exports = { draftKeys, readDraft, deleteDraftIfUnchanged };

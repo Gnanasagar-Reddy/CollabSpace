@@ -1,4 +1,5 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
+const logger = require("../utils/logger");
 
 const jwt = require("jsonwebtoken");
 const Y = require("yjs");
@@ -42,6 +43,8 @@ const TableCell =
 const User = require("../modules/auth/user.model");
 const Document = require("../modules/document/document.model");
 const { getDocumentAccess } = require("../modules/document/document.access");
+const { createRedisExtension } = require("./redis.extension");
+const { createPersistence } = require("./document.persistence");
 
 const COLLABORATION_PORT =
     process.env.COLLABORATION_PORT || 1234;
@@ -173,28 +176,19 @@ const createYjsDocument = (content) => {
     );
 };
 
+const { loadDocument, storeDocument } = createPersistence({
+    Document,
+    createYjsDocument,
+    getDocumentSession,
+    renderContent: (document) => generateHTML(
+        TiptapTransformer.fromYdoc(document, "default"), editorExtensions
+    )
+});
+
 const pendingStores = new Map();
 const persistDocument = (document, documentName) => {
     const previous = pendingStores.get(documentName) || Promise.resolve();
-    const operation = previous.catch(() => {}).then(async () => {
-        const { documentId, collaborationVersion } = getDocumentSession(documentName);
-        const contentJson = TiptapTransformer.fromYdoc(document, "default");
-        const result = await Document.updateOne(
-            {
-                _id: documentId,
-                ...(collaborationVersion === 0
-                    ? { $or: [{ collaborationVersion: 0 }, { collaborationVersion: { $exists: false } }] }
-                    : { collaborationVersion })
-            },
-            {
-                $set: {
-                    content: generateHTML(contentJson, editorExtensions),
-                    yjsState: Buffer.from(Y.encodeStateAsUpdate(document)).toString("base64")
-                }
-            }
-        );
-        return result.matchedCount > 0;
-    });
+    const operation = previous.catch(() => {}).then(() => storeDocument(document, documentName));
     const tracked = operation.finally(() => {
         if (pendingStores.get(documentName) === tracked) pendingStores.delete(documentName);
     });
@@ -202,8 +196,14 @@ const persistDocument = (document, documentName) => {
     return tracked;
 };
 
+const redisExtension = createRedisExtension();
 const collaborationServer = new Server({
     port: COLLABORATION_PORT,
+    address: process.env.COLLABORATION_HOST || "127.0.0.1",
+    name: process.env.COLLABORATION_INSTANCE_NAME || `collaboration-${COLLABORATION_PORT}`,
+    stopOnSignals: false,
+    extensions: [redisExtension],
+    quiet: true,
 
     debounce: 250,
 
@@ -259,17 +259,7 @@ const collaborationServer = new Server({
 
         connectionConfig.readOnly = role === "viewer";
 
-        console.log(
-            `Collaboration authenticated: ${user.email}`
-        );
-
-        console.log(
-            `Document: ${documentId}`
-        );
-
-        console.log(
-            `Role: ${role}`
-        );
+        logger.debug(`Authenticated document ${documentId} (${role})`);
 
         return {
             userId:
@@ -293,7 +283,7 @@ const collaborationServer = new Server({
         });
         if (!permissionTimer) {
             permissionTimer = setInterval(() =>
-                refreshActivePermissions().catch((error) => console.error("Permission check failed:", error)), 1000);
+                refreshActivePermissions().catch((error) => logger.error("Permission check failed", error)), 1000);
             permissionTimer.unref();
         }
         // Covers a permission change between authentication and connection setup.
@@ -308,39 +298,20 @@ const collaborationServer = new Server({
     },
 
     async onLoadDocument({ documentName }) {
-        const { documentId, collaborationVersion } = getDocumentSession(documentName);
-
-        const document = await Document.findById(
-            documentId
-        ).select("+yjsState");
-
-        if (!document) {
-            throw new Error("Document not found");
-        }
-
-        assertCurrentSession(document, collaborationVersion);
-        if (document.yjsState) {
-            const ydoc = new Y.Doc();
-
-            Y.applyUpdate(
-                ydoc,
-                Buffer.from(
-                    document.yjsState,
-                    "base64"
-                )
-            );
-
-            return ydoc;
-        }
-
-        return createYjsDocument(document.content);
+        return loadDocument(documentName);
     },
 
     async onStoreDocument({
         document,
         documentName
     }) {
-        await persistDocument(document, documentName);
+        try {
+            await persistDocument(document, documentName);
+        } catch (error) {
+            // Hocuspocus skips afterStoreDocument when this hook rejects.
+            await redisExtension.afterStoreDocument?.({ documentName, socketId: "client" }).catch(() => {});
+            throw error;
+        }
     },
 
     async onStateless({ document, documentName, connection, payload }) {
@@ -358,7 +329,7 @@ const collaborationServer = new Server({
             if (!await persistDocument(document, documentName)) throw new Error("Document session changed");
             connection.sendStateless(JSON.stringify({ ...response, ok: true }));
         } catch (error) {
-            console.error("Collaboration save failed:", error);
+            logger.error("Collaboration save failed", error);
             connection.sendStateless(JSON.stringify({ ...response, ok: false, message: "Save was not confirmed. Check your document access and connection, then retry." }));
         }
     },
@@ -366,7 +337,7 @@ const collaborationServer = new Server({
     async onConnect({
         documentName
     }) {
-        console.log(
+        logger.debug(
             `Collaboration connected: ${documentName}`
         );
     },
@@ -375,7 +346,7 @@ const collaborationServer = new Server({
         documentName,
         context
     }) {
-        console.log(
+        logger.debug(
             `Collaboration disconnected: ${documentName} User: ${context?.userId}`
         );
     }

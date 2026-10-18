@@ -160,7 +160,7 @@ const loginUser = async (email, password) => {
         const upgraded = await User.findOneAndUpdate(
             { _id: user._id, password: user.password },
             { $set: { password: await hashPassword(password) } },
-            { new: true }
+            { returnDocument: 'after' }
         );
         // Another login/reset may have changed the hash while we derived it.
         // Verify the winning full-length password before issuing any tokens.
@@ -245,7 +245,35 @@ const logoutUser = async (refreshToken) => {
     });
 
 };
+const changePassword = async (userId, currentPassword, newPassword) => {
+    if (typeof currentPassword !== "string" || !currentPassword || Buffer.byteLength(currentPassword, "utf8") > 1024) {
+        throw new ApiError(400, "Current password is required");
+    }
+    if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD_LENGTH || Buffer.byteLength(newPassword, "utf8") > MAX_PASSWORD_BYTES) {
+        throw new ApiError(400, "Password must be at least 6 characters and at most 72 UTF-8 bytes");
+    }
+    const user = await User.findById(userId);
+    if (!user) throw new ApiError(401, "Please sign in again");
+    if (!await verifyPassword(currentPassword, user.password)) {
+        throw new ApiError(400, "Current password is incorrect");
+    }
+    if (await verifyPassword(newPassword, user.password)) {
+        throw new ApiError(400, "Choose a different password from your current password");
+    }
+    const password = await hashPassword(newPassword);
+    await User.db.transaction(async (session) => {
+        const result = await User.updateOne(
+            { _id: userId, password: user.password },
+            { $set: { password } },
+            { session }
+        );
+        if (!result.matchedCount) throw new ApiError(409, "Your password changed during this request. Please sign in again.");
+        await RefreshToken.deleteMany({ user: userId }, { session });
+    });
+};
+
 module.exports = {
+    changePassword,
 
     registerUser,
 

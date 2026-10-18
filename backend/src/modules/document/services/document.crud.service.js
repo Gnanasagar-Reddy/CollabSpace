@@ -10,9 +10,6 @@ const { getDocumentAccess } = require("../document.access");
 const { readDraft, deleteDraftIfUnchanged, draftKeys } = require("../document.draft");
 const { redisClient } =
     require("../../../config/redis");
-const {
-    removeDocumentSaveJobs
-} = require("../../../queue/document.queue");
 
 const MAX_DOCUMENT_TITLE_LENGTH = 200;
 const MAX_DOCUMENT_CONTENT_LENGTH =
@@ -220,7 +217,7 @@ const updateDocument = async (
                 $set: { content: document.content, yjsState: "", ...(isTitleUpdate ? { title: document.title } : {}) },
                 $inc: { autosaveRevision: 1 }
             },
-            { new: true }
+            { returnDocument: 'after' }
         );
         await deleteDraftIfUnchanged(documentId, draft);
         return savedDocument;
@@ -266,8 +263,7 @@ const deleteDocument = async (
         redisClient.del([
             ...draftKeys(documentId),
             `document:${documentId}:presence`
-        ]),
-        removeDocumentSaveJobs(documentId)
+        ])
     ]);
 
     await Document.deleteOne({

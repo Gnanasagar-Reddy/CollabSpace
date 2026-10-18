@@ -6,14 +6,16 @@ const {
     register,
     login,
     refreshToken,
-    logout
+    logout,
+    changePassword
 } = require("./auth.controller");
 
 const protect = require("../../middleware/auth.middleware");
 const {
     loginLimiter,
     registrationLimiter,
-    refreshLimiter
+    refreshLimiter,
+    passwordLimiter
 } = require("../../middleware/rateLimit.middleware");
 
 router.post(
@@ -35,6 +37,7 @@ router.post(
 );
 
 router.post("/logout", logout);
+router.patch("/change-password", protect, passwordLimiter, changePassword);
 
 router.get("/me", protect, (req, res) => {
 

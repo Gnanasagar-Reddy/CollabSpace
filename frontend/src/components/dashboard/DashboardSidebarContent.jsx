@@ -52,7 +52,7 @@ export function DashboardSidebarFooter({ user, onLogout, onSettings, mobile = fa
     return (
         <div className="border-t border-gray-100 p-3 dark:border-gray-800">
             <div className="flex items-center gap-2">
-                <button type="button" onClick={onSettings} className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white">
+                <button type="button" onClick={onSettings} className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white">
                     <span>⚙</span> Settings
                 </button>
                 <ThemeToggle />

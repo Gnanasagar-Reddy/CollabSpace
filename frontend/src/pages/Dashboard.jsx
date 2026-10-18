@@ -360,7 +360,7 @@ function Dashboard() {
 
             {/* MAIN */}
 
-            <main className="px-4 py-8 sm:px-6 sm:py-10 lg:ml-64 lg:px-8 lg:py-12">
+            <main className="px-4 py-8 sm:px-6 sm:py-10 lg:ml-64 lg:px-8 lg:pt-24 lg:pb-12">
                 {starError && <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">{starError}</p>}
                 <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
                     {documentView === "recent" ? "Recently updated (last 24 hours)" : documentView === "starred" ? "Starred documents" : "Documents"}
@@ -611,7 +611,10 @@ function Dashboard() {
 
 
             {/* CREATE DOCUMENT */}
-            {showSettings && <SettingsModal user={user} onClose={() => setShowSettings(false)} />}
+            {showSettings && <SettingsModal user={user} onClose={() => setShowSettings(false)} onPasswordChanged={async () => {
+                await logout();
+                navigate("/login", { replace: true, state: { passwordChanged: true } });
+            }} />}
 
             {showCreate && (
 

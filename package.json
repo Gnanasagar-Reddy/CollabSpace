@@ -2,13 +2,25 @@
   "name": "collabspace",
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names api-1,api-2,api-3,worker,crdt,frontend --prefix-colors blue,green,magenta,yellow,cyan,white \"npm run dev:api:1\" \"npm run dev:api:2\" \"npm run dev:api:3\" \"npm run dev:worker\" \"npm run dev:crdt\" \"npm run dev:frontend\"",
-    "dev:api:1": "cd backend && set PORT=5001 && npm run dev",
-    "dev:api:2": "cd backend && set PORT=5002 && npm run dev",
-    "dev:api:3": "cd backend && set PORT=5003 && npm run dev",
-    "dev:worker": "cd backend && npm run worker:dev",
-    "dev:crdt": "cd backend && npm run collaboration:dev",
-    "dev:frontend": "cd frontend && npm run dev"
+    "dev": "node scripts/dev.cjs",
+    "dev:services": "npm --silent run infra:up && concurrently --kill-others --names api-1,api-2,api-3,crdt-1,crdt-2,crdt-3,nginx,frontend \"npm --silent run dev:api:1\" \"npm --silent run dev:api:2\" \"npm --silent run dev:api:3\" \"npm --silent run dev:crdt:1\" \"npm --silent run dev:crdt:2\" \"npm --silent run dev:crdt:3\" \"npm --silent run infra:logs\" \"npm --silent run dev:frontend:ready\"",
+    "dev:api:1": "node scripts/dev-service.cjs api 5001",
+    "dev:api:2": "node scripts/dev-service.cjs api 5002",
+    "dev:api:3": "node scripts/dev-service.cjs api 5003",
+    "dev:crdt": "concurrently --kill-others \"npm run dev:crdt:1\" \"npm run dev:crdt:2\" \"npm run dev:crdt:3\"",
+    "dev:crdt:1": "node scripts/dev-service.cjs collaboration 1234",
+    "dev:crdt:2": "node scripts/dev-service.cjs collaboration 1235",
+    "dev:crdt:3": "node scripts/dev-service.cjs collaboration 1236",
+    "infra:up": "node scripts/docker.cjs up",
+    "infra:stop": "node scripts/docker.cjs stop",
+    "infra:status": "node scripts/docker.cjs status",
+    "infra:logs": "node scripts/docker.cjs logs",
+    "proxy:start": "npm run infra:up",
+    "proxy:test": "node scripts/docker.cjs test",
+    "proxy:reload": "node scripts/docker.cjs reload",
+    "proxy:stop": "node scripts/docker.cjs proxy-stop",
+    "dev:frontend": "cd frontend && npm --silent run dev",
+    "dev:frontend:ready": "node scripts/wait-for-backends.cjs && npm --silent run dev:frontend"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

@@ -51,9 +51,11 @@ flowchart LR
 
 The editor uses **Hocuspocus/Yjs for live text collaboration**. Socket.IO handles **online presence and document notifications**. Pressing Save confirms the current Yjs state is persisted, then creates a checkpoint in version history through the API.
 
-The editor uses **Hocuspocus/Yjs for live text collaboration**. Socket.IO handles **online presence and document notifications**. Pressing Save confirms the current Yjs state is persisted, then creates a checkpoint in version history through the API.
 
-The editor sends live content changes through **Yjs and Hocuspocus**. **Socket.IO** carries presence, restoration, and permission-change events. The dotted path represents the additional Socket.IO HTML draft pipeline; the current editor uses Hocuspocus for content synchronization and persistence.
+The editor sends live content changes through **Yjs and Hocuspocus**. **Socket.IO** carries presence, restoration, and permission-change events. A separate Socket.IO HTML draft pipeline supports background saves; the current editor uses Hocuspocus for content synchronization and persistence.
+
+![CollabSpace High-Level Design](docs/images/collabspace-hld-exact.png)
+
 
 [Features](#features) · [How It Works](#how-it-works) · [Local Setup](#local-setup) · [API](#api-overview) · [Development](#development-and-checks)
 
@@ -80,6 +82,7 @@ Starred documents are stored per user in the current browser's local storage. Th
 | Live communication | Hocuspocus 3, Socket.IO 4, Socket.IO Redis adapter |
 | Storage | MongoDB, Redis |
 | Background jobs | BullMQ |
+| Load balancing | Nginx, three API instances, three Hocuspocus instances |
 | Authentication | JWT, HTTP-only refresh cookies, scrypt password hashing |
 | Checks | Node.js test runner, ESLint, Vite production build |
 
@@ -92,6 +95,21 @@ Starred documents are stored per user in the current browser's local storage. Th
 3. Hocuspocus verifies the user, document access, and collaboration session version. Viewer connections are read-only.
 4. Yjs updates synchronize between collaborators. Hocuspocus stores both rendered HTML and encoded Yjs state in MongoDB, with a 250 ms debounce and a 1 second maximum debounce.
 5. A separate Socket.IO connection joins the document room to receive presence and document lifecycle events.
+
+Nginx distributes new connections across three Hocuspocus instances using `least_conn`. The Hocuspocus Redis extension synchronizes Yjs updates and awareness across instances. MongoDB stores one canonical initial Yjs state and merges concurrent snapshots with compare-and-swap writes, so separate instances cannot overwrite each other's durable edits. Restore session checks remain part of every write.
+
+Redis synchronization distributes connections and improves availability; instances serving the same document still process its updates. It does not divide one busy document's editing CPU cost by the number of servers. See the [Hocuspocus Redis extension documentation](https://tiptap.dev/docs/hocuspocus/server/extensions/redis).
+
+```mermaid
+flowchart LR
+    Browser --> Nginx["Docker Nginx :80"]
+    Nginx --> APIs["3 API / Socket.IO instances"]
+    Nginx --> Collaboration["3 Hocuspocus / Yjs instances"]
+    APIs <--> Redis
+    Collaboration <--> Redis
+    APIs --> MongoDB
+    Collaboration --> MongoDB
+```
 
 Permissions are rechecked when collaboration messages arrive and periodically for connected users. Removing access closes the affected collaboration connection; changing an editor to a viewer makes the connection read-only.
 
@@ -131,6 +149,7 @@ Invitation acceptance updates document access and invitation status in a transac
 - Node.js **22.13+ within the 22.x line, or 24+**, and npm, to satisfy the included frontend tooling.
 - A MongoDB database with transaction support: use **MongoDB Atlas or a local replica set**. A standalone MongoDB server will not support the invitation and version-history transactions.
 - A running Redis instance.
+- Docker Desktop with Linux containers, and the `nginx:latest` and `redis:latest` images. Nginx and Redis run only in Docker.
 - Git.
 
 ### 1. Clone and install
@@ -151,14 +170,16 @@ Create `backend/.env`:
 
 ```dotenv
 PORT=5000
+HOST=127.0.0.1
 MONGO_URI=mongodb://127.0.0.1:27017/collabspace?replicaSet=rs0
 REDIS_URL=redis://127.0.0.1:6379
 JWT_ACCESS_SECRET=replace-with-a-random-access-secret
 JWT_REFRESH_SECRET=replace-with-a-different-random-refresh-secret
 CLIENT_ORIGIN=http://localhost:5173
 COLLABORATION_PORT=1234
+COLLABORATION_REDIS_PREFIX=collabspace:collaboration
 NODE_ENV=development
-TRUST_PROXY=false
+TRUST_PROXY=true
 CROSS_SITE_COOKIES=false
 ```
 
@@ -173,38 +194,61 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 Create `frontend/.env`:
 
 ```dotenv
-VITE_API_URL=http://localhost:5000/api
-VITE_SOCKET_URL=http://localhost:5000
-VITE_COLLABORATION_URL=ws://localhost:1234
+VITE_API_URL=http://localhost/api
+VITE_SOCKET_URL=http://localhost
+VITE_COLLABORATION_URL=ws://localhost/collaboration
 ```
 
-`VITE_API_URL` includes `/api`; `VITE_SOCKET_URL` is the API server's origin. The collaboration URL points to the separate Hocuspocus server. Restart Vite after changing these values.
+All three URLs point through Nginx. `VITE_API_URL` includes `/api`; the collaboration URL includes `/collaboration`. Restart Vite after changing these values. Example files are provided in `backend/.env.example` and `frontend/.env.example`.
 
 ### 4. Start the application
 
-Start MongoDB and Redis, then run each command below in a separate terminal from the repository root:
+Open Docker Desktop and wait until its engine is running. Start MongoDB, then run from the repository root:
 
 ```bash
-# Terminal 1: HTTP API and Socket.IO
-npm --prefix backend run dev
+npm run dev
 ```
+
+This starts the existing **collabspace-redis** and **collabspace-nginx** Docker containers first, waits for Redis, and then starts APIs on **5001–5003**, Hocuspocus on **1234–1236**, and Vite on **5173**. Missing containers are created from the installed Docker images. Existing containers and their Redis data are reused; new Redis installations use the `collabspace-redis-data` Docker volume.
+
+Vite starts only after all six backends respond. Startup then reloads Nginx and verifies the API health endpoint and browser CORS preflight requests through Docker. This prevents early session requests from hitting unavailable upstreams while MongoDB connections and server imports are still initializing. If a backend cannot start, the command reports its name and fails instead of opening a frontend that cannot restore sessions.
+
+Run `npm run dev` in one terminal only. It checks the service ports before launching; if an existing stack is running, it stops with a clear message. Use Ctrl+C in the original development terminal before starting another copy.
+
+Open **http://localhost:5173**. Docker Nginx exposes **port 80**, and Docker Redis exposes **6379**. The balanced API health endpoint is **http://localhost/health**; its `instance` field identifies the API that served the request. Node connects to Redis at `redis://127.0.0.1:6379`. Nginx connects back to the Node services using `host.docker.internal`, the Docker Desktop host address.
+
+To inspect or stop infrastructure:
 
 ```bash
-# Terminal 2: Yjs / Hocuspocus collaboration
-npm --prefix backend run collaboration:dev
+npm run infra:status
+npm run infra:logs
+npm run infra:stop
 ```
 
-```bash
-# Terminal 3: background draft worker
-npm --prefix backend run worker:dev
-```
+Ctrl+C stops the development Node services and log viewer; the Docker containers remain available until `npm run infra:stop`. Logs are kept by Docker. There are no host Nginx or Redis executables in this setup.
 
-```bash
-# Terminal 4: frontend
-npm --prefix frontend run dev
-```
+Routine request and connection logs are quiet by default. Each service prints one readiness line; Nginx logs failed server responses, and backend failures print a compact message. Expected authentication failures retain their HTTP status without stack traces. Set `LOG_LEVEL=debug` in `backend/.env` and restart development services to see connection details and full backend error stacks.
 
-Open **http://localhost:5173**. The API health endpoint is **http://localhost:5000/health**.
+The Redis extension wrapper records acquired save locks and releases them after persistence (including database-error cleanup). Peer saves retry brief contention instead of repeatedly waiting for lock expiry; MongoDB compare-and-swap still protects concurrent durable writes.
+
+### 5. Try collaboration
+
+1. Register two accounts using separate browser profiles or a private window.
+2. Create a document with the first account and invite the second account as an editor.
+3. Accept the invitation from the second account's dashboard.
+4. Open the document in both sessions and edit together.
+5. Save a snapshot, make another change, and use version history to preview or restore earlier content.
+6. Change the second account to viewer to try read-only access.
+
+### Proxy operation and single-instance development
+
+Edit `nginx/nginx.conf`, then run `npm run proxy:reload` to synchronize the configuration, validate it, and reload Docker Nginx. `npm run proxy:test` validates it without reloading. For an existing container, the script updates its current host configuration mount (including `C:\collabspace-nginx\conf\nginx.conf`); new containers mount the project's configuration directly. `npm run proxy:stop` stops only Nginx.
+
+The development service launcher sets each instance's port, binds Node services to `0.0.0.0` so Docker can reach them, and enables one trusted proxy hop. Every instance shares MongoDB, Docker Redis, JWT secrets, and the collaboration Redis prefix. Use different prefixes for separate environments.
+
+Socket.IO already uses its Redis adapter for presence and document lifecycle broadcasts. The frontend uses WebSocket-only transport, so connections do not need polling session affinity. If HTTP polling is enabled later, add sticky routing for that transport.
+
+For a single API and Hocuspocus process without Nginx, use the backend `dev` and `collaboration:dev` commands and point the frontend at `http://localhost:5000/api`, `http://localhost:5000`, and `ws://localhost:1234`. Redis remains required. With no proxy, set `TRUST_PROXY=false`.
 
 ## API Overview
 
@@ -267,14 +311,46 @@ CollabSpace/
 └── package.json                # Development process orchestration
 ```
 
+## Development and Checks
+
+Run the existing regression tests from each package directory:
+
+```bash
+cd backend
+node --test
+```
+
+```bash
+cd frontend
+node --test
+```
+
+The suite includes isolated checks for authentication refresh, password validation and migration, invitation transactions, collaboration permissions, save acknowledgements, stale-session writes, legacy draft handling, and version retention. These checks use test fixtures and mocks; they do not replace running the complete application against MongoDB and Redis.
+
+From the repository root:
+
+```bash
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+The production frontend build is written to `frontend/dist`. Backend process commands are `npm --prefix backend start` and `npm --prefix backend run collaboration`.
+
+The optional live scaling test starts three isolated HTTP/Socket.IO fixtures, three real Hocuspocus servers, and a temporary Docker Nginx container. It uses the existing Docker Redis with a unique namespace and an in-memory MongoDB model fixture; it does not modify application documents. It checks HTTP distribution, WebSocket distribution, cross-instance Yjs edits/deletions, awareness, reconnects, persistence merging, and Socket.IO broadcasts. Install both packages' dependencies, run `npm run infra:up` from the root, then run from `backend`:
+
+```powershell
+$env:RUN_SCALING_INTEGRATION='1'
+node --test test/scaling.integration.test.js
+```
+
 ## Deployment Notes
 
-- Serve the frontend build and run the API, Hocuspocus server, and worker as separate processes. Provide persistent MongoDB and Redis services.
+- Serve the frontend build and run multiple API and Hocuspocus processes behind Nginx. Provide persistent MongoDB and Redis services. `nginx/nginx.conf` is a local development configuration; adapt upstream addresses and the listen address for your deployment and add TLS at the edge.
 - Use HTTPS for the app/API and WSS for collaboration; the proxy must support WebSocket upgrades for both live channels.
 - Set `CLIENT_ORIGIN` to the frontend origin and supply the frontend environment values when building. Enable `TRUST_PROXY=true` only for an appropriate one-proxy deployment.
 - With `NODE_ENV=production`, refresh cookies require HTTPS. `CROSS_SITE_COOKIES=true` enables `SameSite=None` and secure cookies when the frontend and API require cross-site cookies.
 - Access tokens expire after 15 minutes; refresh tokens expire after seven days and rotate on use. The frontend stores access tokens in local storage and refresh tokens in HTTP-only cookies.
-- The Socket.IO Redis adapter supports events across API instances. Hocuspocus currently keeps active collaboration rooms in one process; it has no configured cross-instance collaboration adapter. Keep a single collaboration instance until shared room synchronization is added.
+- The Socket.IO Redis adapter synchronizes API events; the Hocuspocus Redis extension synchronizes document updates and awareness across collaboration instances. Each live WebSocket stays on its selected upstream. If an upstream stops, clients reconnect through Nginx and resynchronize; an existing socket is not moved between processes.
 - `/health` reports that the API process responds; it does not actively probe database or Redis readiness.
 
 ## Author
