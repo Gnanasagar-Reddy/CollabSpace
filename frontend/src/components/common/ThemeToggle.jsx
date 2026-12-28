@@ -1,38 +1,14 @@
-import { useEffect, useState } from "react";
+import { useContext } from "react";
+import { ThemeContext } from "../../context/ThemeContext";
 
 function ThemeToggle() {
-    const [darkMode, setDarkMode] = useState(() => localStorage.getItem("theme") === "dark");
-
-    useEffect(() => {
-        const syncTheme = () => setDarkMode(localStorage.getItem("theme") === "dark");
-        window.addEventListener("storage", syncTheme);
-        window.addEventListener("collabspace:theme", syncTheme);
-        return () => {
-            window.removeEventListener("storage", syncTheme);
-            window.removeEventListener("collabspace:theme", syncTheme);
-        };
-    }, []);
-
-    useEffect(() => {
-        const root = document.documentElement;
-
-        if (darkMode) {
-            root.classList.add("dark");
-            localStorage.setItem("theme", "dark");
-        } else {
-            root.classList.remove("dark");
-            localStorage.setItem("theme", "light");
-        }
-    }, [darkMode]);
+    const { darkMode, toggleTheme } = useContext(ThemeContext);
 
     return (
         <button
             type="button"
-            onClick={() => {
-                localStorage.setItem("theme", darkMode ? "light" : "dark");
-                window.dispatchEvent(new Event("collabspace:theme"));
-            }}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+            onClick={toggleTheme}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full! border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-100 motion-safe:active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
         >

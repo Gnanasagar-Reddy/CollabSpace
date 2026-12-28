@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" fill="none">
+  <defs>
+    <linearGradient id="light">
+      <stop stop-color="#81afff"/>
+      <stop offset=".3" stop-color="#47e2ff"/>
+      <stop offset=".67" stop-color="#bb7aff"/>
+      <stop offset="1" stop-color="#75edff"/>
+    </linearGradient>
+    <filter id="haze" x="-10%" y="-60%" width="120%" height="220%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <g id="lines">
+      <path d="M-20 84C186 210 245 -15 455 106S702 168 820 84" stroke="url(#light)"/>
+      <path d="M-20 133C165 -22 328 226 532 122S727 61 820 104" stroke="#8cf2ff" opacity=".6"/>
+      <path d="M-20 111C158 214 220 22 404 89S648 205 820 71" stroke="#dc95ff" opacity=".72"/>
+    </g>
+  </defs>
+  <use href="#lines" filter="url(#haze)" stroke-width="10" opacity=".65"/>
+  <use href="#lines" stroke-width="2"/>
+</svg>

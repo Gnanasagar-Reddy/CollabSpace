@@ -4,8 +4,8 @@ import api from "../services/api";
 import useDocument from "../hooks/useDocument";
 import useDocumentSocket from "../hooks/useDocumentSocket";
 import DocumentHeader from "../components/editor/DocumentHeader";
+import DocumentDialog from "../components/editor/DocumentDialog";
 import CollaborationEditor from "../components/editor/CollaborationEditor";
-import OnlineUsers from "../components/editor/OnlineUsers";
 import ShareDocument from "../components/collaboration/ShareDocument";
 import CollaboratorList from "../components/collaboration/CollaboratorList";
 import ExitConfirmModal from "../components/editor/ExitConfirmModal";
@@ -32,7 +32,9 @@ function Editor() {
     const [renameMessage, setRenameMessage] = useState("");
 
     const [deleting, setDeleting] = useState(false);
+    const [dialog, setDialog] = useState(null);
 
+    const [syncStatus, setSyncStatus] = useState("Connecting");
     const [saving, setSaving] = useState(false);
 
     const [showExitModal, setShowExitModal] = useState(false);
@@ -88,11 +90,8 @@ function Editor() {
     };
 
     const deleteDocument = async () => {
-        const confirmed = window.confirm("Are you sure you want to delete this document?");
-
-        if (!confirmed) {
-            return;
-        }
+        setDialog(null);
+        if (deleting || userRole !== "owner") return;
 
         try {
             setDeleting(true);
@@ -103,7 +102,10 @@ function Editor() {
         } catch (error) {
             console.log(error.response?.data || error);
 
-            alert(error.response?.data?.message || "Failed to delete document");
+            setDialog({
+                title: "Couldn’t delete document",
+                message: error.response?.data?.message || "Please try again."
+            });
         } finally {
             setDeleting(false);
         }
@@ -132,7 +134,10 @@ function Editor() {
         } catch (error) {
             console.log(error.response?.data || error);
 
-            alert(error.response?.data?.message || error.message || "Failed to save document");
+            setDialog({
+                title: "Couldn’t save document",
+                message: error.response?.data?.message || error.message || "Please try again."
+            });
         } finally {
             setSaving(false);
         }
@@ -149,17 +154,17 @@ function Editor() {
 
     if (!loading && error) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
-                <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                    <h1 className="text-lg font-semibold text-gray-900 dark:text-white">Unable to open document</h1>
-                    <p role="alert" className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+            <div className="doc-loading flex min-h-screen items-center justify-center bg-gray-50 px-4">
+                <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+                    <h1 className="text-lg font-semibold text-gray-900">Unable to open document</h1>
+                    <p role="alert" className="mt-3 text-sm text-gray-600">
                         {error}
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-3">
                         <button
                             type="button"
                             onClick={() => navigate("/dashboard")}
-                            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                         >
                             Back to dashboard
                         </button>
@@ -178,22 +183,23 @@ function Editor() {
 
     if (loading || !document) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
+            <div className="doc-loading flex min-h-screen items-center justify-center bg-gray-50">
                 <div className="text-center">
-                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-indigo-600 dark:border-gray-700 dark:border-t-indigo-500" />
+                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-indigo-600" />
 
-                    <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Loading document...</p>
+                    <p className="mt-3 text-sm text-gray-500">Loading document...</p>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-100 transition-colors duration-200 dark:bg-gray-950">
+        <div className="document-studio">
             <DocumentHeader
                 title={document.title}
                 role={userRole}
-                collaborators={collaborators}
+                onlineUsers={onlineUsers}
+                syncStatus={syncStatus}
                 editingTitle={editingTitle}
                 newTitle={newTitle}
                 setNewTitle={setNewTitle}
@@ -201,7 +207,13 @@ function Editor() {
                 renameDocument={renameDocument}
                 cancelRename={cancelRename}
                 renameMessage={renameMessage}
-                deleteDocument={deleteDocument}
+                onDelete={() =>
+                    setDialog({
+                        title: "Delete document?",
+                        message: "Are you sure you want to delete this document?",
+                        confirmDelete: true
+                    })
+                }
                 deleting={deleting}
                 onSave={saveDocument}
                 saving={saving}
@@ -211,23 +223,24 @@ function Editor() {
                 onShowHistory={() => setShowHistory(true)}
             />
 
-            <main className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-                    <section className="min-w-0 overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                        <CollaborationEditor
-                            key={`${documentId}:` + (document.collaborationVersion || 0)}
-                            documentId={documentId}
-                            userRole={userRole}
-                            onSaveReady={setCollaborationSave}
-                            collaborationVersion={document.collaborationVersion || 0}
-                        />
-                    </section>
-
-                    <aside className="h-fit lg:sticky lg:top-20">
-                        <OnlineUsers users={onlineUsers} />
-                    </aside>
-                </div>
+            <main>
+                <CollaborationEditor
+                    documentId={documentId}
+                    userRole={userRole}
+                    onSaveReady={setCollaborationSave}
+                    onSyncStatus={setSyncStatus}
+                    collaborationVersion={document.collaborationVersion || 0}
+                />
             </main>
+
+            {dialog && (
+                <DocumentDialog
+                    title={dialog.title}
+                    message={dialog.message}
+                    onDismiss={() => setDialog(null)}
+                    onConfirm={dialog.confirmDelete ? deleteDocument : undefined}
+                />
+            )}
 
             {/* Version history */}
 
@@ -247,21 +260,25 @@ function Editor() {
 
             {showShare && (
                 <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] dark:bg-black/60"
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4"
                     onMouseDown={(event) => {
                         if (event.target === event.currentTarget) {
                             setShowShare(false);
                         }
                     }}
                 >
-                    <div className="w-full max-w-xl" onMouseDown={(event) => event.stopPropagation()}>
+                    <div className="doc-share-backdrop pointer-events-none absolute inset-0" />
+                    <div
+                        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl shadow-2xl"
+                        onMouseDown={(event) => event.stopPropagation()}
+                    >
                         <div className="relative">
                             <ShareDocument documentId={documentId} />
 
                             <button
                                 type="button"
                                 onClick={() => setShowShare(false)}
-                                className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
+                                className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                                 aria-label="Close"
                             >
                                 ×
@@ -275,14 +292,17 @@ function Editor() {
 
             {showCollaborators && (
                 <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] dark:bg-black/60"
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
                     onMouseDown={(event) => {
                         if (event.target === event.currentTarget) {
                             setShowCollaborators(false);
                         }
                     }}
                 >
-                    <div className="w-full max-w-2xl" onMouseDown={(event) => event.stopPropagation()}>
+                    <div
+                        className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl"
+                        onMouseDown={(event) => event.stopPropagation()}
+                    >
                         <div className="relative">
                             <CollaboratorList
                                 documentId={documentId}
@@ -294,7 +314,7 @@ function Editor() {
                             <button
                                 type="button"
                                 onClick={() => setShowCollaborators(false)}
-                                className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
+                                className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                                 aria-label="Close"
                             >
                                 ×
@@ -308,6 +328,7 @@ function Editor() {
 
             {showExitModal && (
                 <ExitConfirmModal
+                    syncStatus={syncStatus}
                     canSave={userRole === "owner" || userRole === "editor"}
                     onSaveAndExit={saveDocument}
                     onExitWithoutSaving={exitWithoutSaving}

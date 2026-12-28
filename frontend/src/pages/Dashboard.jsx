@@ -148,14 +148,14 @@ function Dashboard() {
 
     if (loading) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
+            <div className="flex workspace-ui min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Loading documents...</p>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen w-full overflow-x-hidden bg-gray-50 transition-colors duration-200 dark:bg-gray-950">
+        <div className="workspace-ui min-h-screen w-full overflow-x-hidden bg-gray-50 transition-colors duration-200 dark:bg-gray-950">
             {/* HEADER */}
 
             <DashboardHeader

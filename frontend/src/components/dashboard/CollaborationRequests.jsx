@@ -43,7 +43,7 @@ function CollaborationRequests({ requests, loading, error, onRetry, onClose, onA
 
             {/* RIGHT DRAWER */}
 
-            <aside className="fixed inset-y-0 right-0 z-[110] flex w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-950">
+            <aside className="request-panel fixed inset-y-0 right-0 z-[110] flex w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-950">
                 {/* HEADER */}
 
                 <div className="flex h-16 shrink-0 items-center justify-between border-b border-gray-200 px-5 dark:border-gray-800">
@@ -106,7 +106,7 @@ function CollaborationRequests({ requests, loading, error, onRetry, onClose, onA
                             </div>
                         </div>
                     ) : requests.length === 0 ? (
-                        <div className="flex min-h-60 flex-col items-center justify-center text-center">
+                        <div className="request-empty flex min-h-60 flex-col items-center justify-center text-center">
                             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                                 ✓
                             </div>
@@ -195,7 +195,7 @@ function CollaborationRequests({ requests, loading, error, onRetry, onClose, onA
                                 <button
                                     type="button"
                                     onClick={handleAccept}
-                                    className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                                    className="flex-1 rounded-xl primary-action bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
                                 >
                                     Yes
                                 </button>

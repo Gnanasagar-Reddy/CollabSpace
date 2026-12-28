@@ -10,10 +10,7 @@ export default function EditorPopover({ anchor, onClose, children, className, ..
             const box = anchor.getBoundingClientRect();
             const menu = ref.current;
             const left = Math.max(8, Math.min(box.left, window.innerWidth - menu.offsetWidth - 8));
-            const top =
-                box.bottom + menu.offsetHeight + 8 <= window.innerHeight
-                    ? box.bottom + 8
-                    : Math.max(8, box.top - menu.offsetHeight - 8);
+            const top = Math.max(8, Math.min(box.bottom + 8, window.innerHeight - menu.offsetHeight - 8));
             menu.style.left = `${left}px`;
             menu.style.top = `${top}px`;
         };
@@ -21,7 +18,10 @@ export default function EditorPopover({ anchor, onClose, children, className, ..
             if (!ref.current.contains(event.target) && !anchor.contains(event.target)) onClose();
         };
         const escape = (event) => {
-            if (event.key === "Escape") onClose();
+            if (event.key === "Escape") {
+                onClose();
+                anchor.focus();
+            }
         };
         position();
         window.addEventListener("resize", position);

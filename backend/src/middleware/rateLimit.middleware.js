@@ -34,7 +34,7 @@ const refreshLimiter = createLimiter("refresh", {
 });
 
 const passwordLimiter = createLimiter("password", {
-    windowMs: 15 * 60 * 1000,
+    windowMs: 2 * 60 * 1000,
     limit: 5,
     skipSuccessfulRequests: true
 });

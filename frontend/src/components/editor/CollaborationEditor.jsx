@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -6,7 +6,7 @@ import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle, Color } from "@tiptap/extension-text-style";
+import { TextStyle, FontFamily, FontSize, Color } from "@tiptap/extension-text-style";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -21,11 +21,23 @@ import EditorToolbar from "./EditorToolbar";
 import EditorContentArea from "./EditorContentArea";
 import { createCollaborationSaver } from "../../utils/collaborationSave";
 
+const spellCheckKey = "collabspace:spellcheck";
+
 function CollaborationEditor(props) {
     return <CollaborationSession key={`${props.documentId}:${props.collaborationVersion ?? 0}`} {...props} />;
 }
 
-function CollaborationSession({ documentId, userRole, onSaveReady, collaborationVersion = 0 }) {
+function CollaborationSession({ documentId, userRole, onSaveReady, onSyncStatus, collaborationVersion = 0 }) {
+    const [zoom, setZoom] = useState(100);
+    const [spellCheck, setSpellCheck] = useState(() => localStorage.getItem(spellCheckKey) !== "false");
+    const [outlineOpen, setOutlineOpen] = useState(() => window.matchMedia("(min-width: 1280px)").matches);
+    useEffect(() => {
+        const desktop = window.matchMedia("(min-width: 1280px)");
+        const resize = () => setOutlineOpen(desktop.matches);
+        desktop.addEventListener("change", resize);
+        return () => desktop.removeEventListener("change", resize);
+    }, []);
+    const closeOutline = useCallback(() => setOutlineOpen(false), []);
     const [ydoc] = useState(() => new Y.Doc());
     const teardown = useRef({ timer: null });
 
@@ -54,6 +66,8 @@ function CollaborationSession({ documentId, userRole, onSaveReady, collaboration
             }),
 
             TextStyle,
+            FontFamily,
+            FontSize,
 
             Color,
 
@@ -91,10 +105,21 @@ function CollaborationSession({ documentId, userRole, onSaveReady, collaboration
 
         editorProps: {
             attributes: {
-                class: "tiptap-editor"
+                class: "tiptap-editor",
+                spellcheck: String(spellCheck)
             }
         }
     });
+
+    const toggleSpellCheck = () => {
+        const enabled = !spellCheck;
+        // Enable checking before restoring focus from the menu. Browsers scan
+        // the focused editing root, and Tiptap applies React options later.
+        editor.view.dom.setAttribute("spellcheck", String(enabled));
+        editor.view.focus();
+        setSpellCheck(enabled);
+        localStorage.setItem(spellCheckKey, String(enabled));
+    };
 
     useEffect(() => {
         if (!editor) {
@@ -114,6 +139,17 @@ function CollaborationSession({ documentId, userRole, onSaveReady, collaboration
             document: ydoc,
             token: () => localStorage.getItem("accessToken")
         });
+        // A sync acknowledgement covers the Yjs update, not a saved history version.
+        const refreshSync = () => {
+            if (!provider.isAuthenticated || provider.configuration.websocketProvider.status !== "connected") return;
+            onSyncStatus(provider.synced && !provider.hasUnsyncedChanges ? "Synced" : "Syncing");
+        };
+        onSyncStatus("Connecting");
+        provider.on("authenticated", refreshSync);
+        provider.on("synced", refreshSync);
+        provider.on("unsyncedChanges", refreshSync);
+        provider.on("disconnect", () => onSyncStatus("Offline"));
+        provider.on("authenticationFailed", () => onSyncStatus("Access denied"));
         const saver = createCollaborationSaver(provider, ydoc);
         onSaveReady(saver.flush);
 
@@ -124,7 +160,7 @@ function CollaborationSession({ documentId, userRole, onSaveReady, collaboration
             // StrictMode immediately replays setup with the same editor/doc.
             lifecycle.timer = setTimeout(() => ydoc.destroy(), 0);
         };
-    }, [onSaveReady, documentId, collaborationVersion, ydoc]);
+    }, [onSaveReady, onSyncStatus, documentId, collaborationVersion, ydoc]);
 
     if (!editor) {
         return (
@@ -134,13 +170,25 @@ function CollaborationSession({ documentId, userRole, onSaveReady, collaboration
         );
     }
     return (
-        <div className="overflow-visible">
-            <div className="sticky top-16 z-20">
-                <EditorToolbar editor={editor} userRole={userRole} />
-            </div>
-
-            <EditorContentArea editor={editor} userRole={userRole} />
-        </div>
+        <>
+            <EditorToolbar
+                editor={editor}
+                userRole={userRole}
+                zoom={zoom}
+                setZoom={setZoom}
+                spellCheck={spellCheck}
+                toggleSpellCheck={toggleSpellCheck}
+                outlineOpen={outlineOpen}
+                toggleOutline={() => setOutlineOpen((open) => !open)}
+            />
+            <EditorContentArea
+                editor={editor}
+                userRole={userRole}
+                zoom={zoom}
+                outlineOpen={outlineOpen}
+                closeOutline={closeOutline}
+            />
+        </>
     );
 }
 

@@ -80,7 +80,7 @@ export default function SettingsModal({ onClose, onPasswordChanged }) {
                     <h2 id="settings-title" className="text-xl font-semibold tracking-tight">
                         Settings
                     </h2>
-                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-50 divide-y divide-gray-200/60 dark:bg-gray-950/50 dark:divide-gray-800">
+                    <div className="settings-options mt-5 overflow-hidden rounded-xl bg-gray-50 divide-y divide-gray-200/60 dark:bg-gray-950/50 dark:divide-gray-800">
                         <div className="flex min-h-16 w-full items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800/70">
                             <span className="flex items-center gap-3 text-sm font-medium">
                                 <svg
@@ -163,7 +163,7 @@ export default function SettingsModal({ onClose, onPasswordChanged }) {
                         )}
                         <button
                             type="submit"
-                            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                            className="rounded-lg primary-action bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                         >
                             {saving ? "Saving..." : "Update password"}
                         </button>

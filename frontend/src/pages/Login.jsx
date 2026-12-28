@@ -45,10 +45,10 @@ function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 lg:flex lg:p-6">
-            <div className="hidden lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:rounded-3xl lg:bg-gradient-to-br lg:from-indigo-600 lg:via-indigo-600 lg:to-violet-600">
+        <div className="workspace-ui auth-page min-h-screen bg-gray-50 lg:flex lg:p-6">
+            <div className="auth-brand hidden lg:flex lg:w-1/2 lg:items-center lg:justify-center lg:rounded-3xl lg:bg-gradient-to-br lg:from-indigo-600 lg:via-indigo-600 lg:to-violet-600">
                 <div className="max-w-md px-12 text-center text-white">
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-white/20 text-5xl font-bold shadow-lg backdrop-blur-sm">
+                    <div className="brand-mark mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-white/20 text-5xl font-bold shadow-lg backdrop-blur-sm">
                         C
                     </div>
 
@@ -64,7 +64,7 @@ function Login() {
                 <div className="w-full max-w-md">
                     <div className="mb-8 text-center lg:text-left">
                         <div className="mb-6 flex justify-center lg:hidden">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-600 text-2xl font-bold text-white shadow-sm">
+                            <div className="brand-mark flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-600 text-2xl font-bold text-white shadow-sm">
                                 C
                             </div>
                         </div>
@@ -82,7 +82,7 @@ function Login() {
 
                     <form
                         onSubmit={handleSubmit}
-                        className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
+                        className="auth-form rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
                     >
                         <div className="space-y-5">
                             <div>
@@ -130,7 +130,7 @@ function Login() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="h-12 w-full rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+                                className="h-12 w-full primary-action rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {loading ? "Signing in..." : "Sign in"}
                             </button>

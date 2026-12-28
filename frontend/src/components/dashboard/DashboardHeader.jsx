@@ -29,11 +29,11 @@ function DashboardHeader({
                 DESKTOP SIDEBAR
             ===================================================== */}
 
-            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-gray-200 bg-white lg:flex lg:flex-col dark:border-gray-800 dark:bg-gray-950">
+            <aside className="workspace-sidebar fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-gray-200 bg-white lg:flex lg:flex-col dark:border-gray-800 dark:bg-gray-950">
                 {/* LOGO */}
 
                 <div className="flex h-16 items-center gap-3 border-b border-gray-100 px-6 dark:border-gray-800">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
+                    <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
                         C
                     </div>
 
@@ -95,7 +95,7 @@ function DashboardHeader({
                     <button
                         type="button"
                         onClick={onCreate}
-                        className="flex h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]"
+                        className="flex h-11 items-center gap-2 rounded-xl primary-action bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]"
                     >
                         <span className="text-lg leading-none">+</span>
                         New document
@@ -117,7 +117,7 @@ function DashboardHeader({
                         ☰
                     </button>
 
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
+                    <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
                         C
                     </div>
 
@@ -156,7 +156,7 @@ function DashboardHeader({
                     <button
                         type="button"
                         onClick={onCreate}
-                        className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                        className="flex h-9 items-center gap-1.5 rounded-lg primary-action bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
                     >
                         <span className="text-lg leading-none">+</span>
                         New
@@ -180,7 +180,7 @@ function DashboardHeader({
             ===================================================== */}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-gray-200 bg-white shadow-xl transition-transform duration-200 dark:border-gray-800 dark:bg-gray-950 lg:hidden ${
+                className={`workspace-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-gray-200 bg-white shadow-xl transition-transform duration-200 dark:border-gray-800 dark:bg-gray-950 lg:hidden ${
                     sidebarOpen ? "translate-x-0" : "-translate-x-full"
                 }`}
             >
@@ -188,7 +188,7 @@ function DashboardHeader({
 
                 <div className="flex h-16 items-center justify-between border-b border-gray-100 px-5 dark:border-gray-800">
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
+                        <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
                             C
                         </div>
 
@@ -218,7 +218,7 @@ function DashboardHeader({
                     <button
                         type="button"
                         onClick={() => handleNavigation(onCreate)}
-                        className="mb-6 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                        className="mb-6 flex h-11 w-full items-center justify-center gap-2 rounded-xl primary-action bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
                     >
                         <span className="text-lg leading-none">+</span>
                         New document

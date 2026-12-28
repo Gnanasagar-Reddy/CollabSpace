@@ -1,3 +1,4 @@
+import WorkspaceIcon from "./WorkspaceIcon";
 import ThemeToggle from "../common/ThemeToggle";
 import { getUserProfile } from "../../utils/userProfile";
 
@@ -22,7 +23,7 @@ export function DashboardNavigation({
 
     const getNavClass = (view) =>
         activeView === view
-            ? "flex w-full items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400"
+            ? "current-view flex w-full items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400"
             : "mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white";
 
     return (
@@ -33,7 +34,7 @@ export function DashboardNavigation({
             </p>
             {navigation.map(({ view, label, icon, onClick }) => (
                 <button key={view} type="button" onClick={() => onNavigate(onClick)} className={getNavClass(view)}>
-                    <span>{icon}</span> {label}
+                    <WorkspaceIcon name={view}>{icon}</WorkspaceIcon> {label}
                 </button>
             ))}
             <p className="mb-3 mt-8 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
@@ -42,10 +43,10 @@ export function DashboardNavigation({
             {showActivity && (
                 <>
                     <button type="button" onClick={() => onNavigate(onRecent)} className={getNavClass("recent")}>
-                        <span>◷</span> Recent
+                        <WorkspaceIcon name="recent">◷</WorkspaceIcon> Recent
                     </button>
                     <button type="button" onClick={() => onNavigate(onStarred)} className={getNavClass("starred")}>
-                        <span>★</span> Starred
+                        <WorkspaceIcon name="starred">★</WorkspaceIcon> Starred
                     </button>
                 </>
             )}
@@ -67,11 +68,11 @@ export function DashboardSidebarFooter({ user, onLogout, onSettings, mobile = fa
                     onClick={onSettings}
                     className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                 >
-                    <span>⚙</span> Settings
+                    <WorkspaceIcon name="settings">⚙</WorkspaceIcon> Settings
                 </button>
                 <ThemeToggle />
             </div>
-            <div className="mt-2 flex items-center gap-3 rounded-xl bg-gray-50 p-3 dark:bg-gray-900">
+            <div className="profile-panel mt-2 flex items-center gap-3 rounded-xl bg-gray-50 p-3 dark:bg-gray-900">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400">
                     {userInitial}
                 </div>

@@ -1,0 +1,287 @@
+/* Editor popovers are portalled to body, outside the document workspace. */
+.dark :is(.document-studio, .doc-popup, .doc-loading) {
+    color-scheme: dark;
+    --ink: #f1f2fb;
+    --muted: #a0a6be;
+    --line: #292c3c;
+    --hover: #272a3e;
+    --paper: #0f111d;
+    --surface: #151825;
+    --chrome: #0c0d16;
+    --accent: #afa6ff;
+    --primary: linear-gradient(115deg, #9940ed, #6556ec 48%, #17b9ce);
+    color: var(--ink);
+}
+
+.dark :is(.document-studio, .doc-loading) {
+    background: #05060c;
+    /* The existing dialogs, drawers and loading states share these Tailwind tokens. */
+    --color-gray-50: #1a1d2c;
+    --color-gray-100: #202333;
+    --color-gray-200: var(--line);
+    --color-gray-300: #424660;
+    --color-gray-400: #989fb8;
+    --color-gray-500: var(--muted);
+    --color-gray-600: #bdc2d7;
+    --color-gray-700: #dde0ed;
+    --color-gray-900: var(--ink);
+    --color-indigo-50: #292846;
+    --color-indigo-100: #302f54;
+    --color-indigo-200: #6961b0;
+    --color-indigo-600: #a59fff;
+    --color-indigo-700: #c2bcff;
+    --color-red-50: #371e30;
+    --color-red-100: #69304a;
+    --color-red-500: #ff859e;
+    --color-red-600: #ffa6b6;
+    --color-emerald-50: #0d302e;
+    --color-emerald-100: #1c5a4d;
+    --color-emerald-600: #64e2bf;
+    --color-amber-700: #ffc96b;
+
+    & .bg-white {
+        background-color: var(--surface);
+    }
+    & :is(input, select, textarea).bg-white {
+        background-color: var(--paper);
+    }
+    & .bg-white:is(.shadow-xl, .shadow-2xl) {
+        border-color: #393d55;
+        background: linear-gradient(140deg, #1c1f30, #121421 80%);
+        box-shadow: 0 20px 72px #0008;
+    }
+    & .bg-white.shadow-sm {
+        background-color: var(--paper);
+    }
+    & .inset-0[class*="backdrop-blur"] {
+        background-color: #02030ba6;
+    }
+    & :is(input, textarea)::placeholder {
+        color: #949bb2;
+    }
+    & button:enabled {
+        cursor: pointer;
+    }
+}
+
+.dark .document-studio {
+    background:
+        radial-gradient(ellipse 28% 44% at 98% 11%, #334a745c, transparent 78%),
+        radial-gradient(ellipse 24% 38% at 94% 16%, #54238b47, transparent 88%),
+        radial-gradient(ellipse 27% 40% at 4% 98%, #57277b55, transparent 75%),
+        radial-gradient(ellipse 19% 35% at 8% 94%, #264a8247, transparent 82%), #05060c;
+    background-attachment: fixed;
+
+    & .doc-header {
+        background: #06070d;
+    }
+    & .doc-logo {
+        filter: drop-shadow(0 0 8px #663df82b);
+    }
+    & .doc-logo path:first-child {
+        fill: #7444da;
+    }
+    & .doc-logo path:nth-child(2) {
+        fill: #b89bff;
+    }
+    & .doc-header > button:first-child,
+    & .doc-history,
+    & .doc-tools button {
+        color: #b4bad1;
+    }
+    & .doc-save {
+        background: linear-gradient(#252632, #1b1c27);
+        border-color: #3a3b4e;
+        box-shadow: inset 0 1px 4px #ffffff08;
+    }
+    & .doc-save:hover:enabled {
+        filter: brightness(1.2);
+    }
+    & .doc-avatar {
+        border-color: var(--chrome);
+    }
+    & .doc-sync[data-state="Synced"] svg {
+        color: #66d4bb;
+    }
+    & :is(.doc-sync[data-state="Offline"], .doc-sync[data-state="Access denied"], .doc-rename [role="alert"]) {
+        color: #ff91ad;
+    }
+    & .doc-rename [role="alert"] {
+        background: var(--surface);
+    }
+    & .doc-tools,
+    & .editor-status-bar {
+        background: var(--chrome);
+    }
+    & .doc-tools i {
+        background: var(--line);
+    }
+    & .doc-outline {
+        background: #0d0e17;
+        color: #c2c7dc;
+        border: 1px solid var(--line);
+    }
+    & .outline-shade {
+        background: #01020a99;
+    }
+    & .editor-page {
+        background: var(--paper);
+        border-radius: 12px;
+        border-color: #252838;
+        box-shadow: 0 8px 32px #01020a26;
+    }
+    & .tiptap-editor {
+        color: #e5e8f5;
+        caret-color: #c5c0ff;
+        & a {
+            color: #9cafff;
+        }
+        & blockquote {
+            color: #b6bdd4;
+        }
+        & hr,
+        & :is(th, td) {
+            border-color: #43475d;
+        }
+        & th,
+        & code {
+            background: #23263b;
+        }
+        & pre {
+            background: #070914;
+        }
+        & pre code {
+            background: transparent;
+        }
+        & .selectedCell::after {
+            background: #918aff4d;
+        }
+        & p.is-editor-empty:first-child::before {
+            color: #858ca6;
+        }
+        /* Lift dark ink locally without changing the document's stored text colors. */
+        & span[style*="color:"] {
+            -webkit-text-fill-color: oklch(from currentColor max(l, 0.78) c h);
+        }
+        & mark,
+        & mark span[style*="color:"] {
+            color: #161829;
+            -webkit-text-fill-color: currentColor;
+        }
+    }
+}
+
+.dark :is(.document-studio, .doc-popup, .doc-loading) {
+    & :is(.doc-rename input, .doc-size select, .doc-compact select, option),
+    &.doc-popup input {
+        background: var(--paper);
+        border-color: #44485f;
+        color: var(--ink);
+    }
+    & button[aria-pressed="true"] {
+        color: var(--accent);
+        background: #242643;
+    }
+    & :is(button.doc-primary, button.bg-indigo-600) {
+        color: white;
+        background: var(--primary);
+        box-shadow:
+            -4px 2px 18px #8b43f239,
+            4px 2px 18px #3fdfff2b,
+            inset 0 0 0 1px #ffffff2e;
+        text-shadow: 0 1px 3px #22124a66;
+    }
+    & :is(button.doc-primary, button.bg-indigo-600):enabled:hover {
+        background: var(--primary);
+        filter: brightness(1.14);
+    }
+}
+.dark .doc-popup {
+    &:not(.doc-overlay-panel) {
+        background: linear-gradient(145deg, #1a1d2c, #10121e);
+        border-color: #363a51;
+        box-shadow: 0 14px 46px #0008;
+    }
+    & .doc-account button {
+        color: #f0eeff;
+        border-color: #625990;
+        background: linear-gradient(130deg, #423563, #22374f);
+    }
+    & .doc-danger {
+        color: #ff8fa4;
+    }
+    & .doc-palette button[style] {
+        box-shadow: inset 0 0 0 1px #ffffff35;
+    }
+}
+
+.dark .doc-overlay-panel {
+    --glass-tint: linear-gradient(135deg, #52478399, #22243da8 52%, #23547685);
+    --glass-light: #e5e8ff30;
+    --glass-rim: #edeaff75 #ccdbff42 #89dfff52 #d4caff59;
+    --glass-shadow: #0007;
+    --muted: #d2d6ed;
+    --color-gray-500: var(--muted);
+    --line: #e0e5ff2e;
+    --hover: #e0e5ff17;
+}
+.dark .document-studio .doc-overlay-panel :is(input, select, textarea).bg-white {
+    background-color: #080c1b73;
+    border-color: #d3dcff33;
+}
+.dark .doc-share-backdrop {
+    background: #02030b70;
+}
+
+@media (min-width: 800px) {
+    .dark .document-studio {
+        --header: 64px;
+        & .doc-ruler {
+            background: #1b1d2c;
+            padding-inline: var(--margin);
+        }
+        & .doc-ruler-scale {
+            display: block;
+            position: relative;
+            height: 100%;
+            background:
+                repeating-linear-gradient(to right, #686e85 0 1px, transparent 1px 48px) left bottom/100% 9px no-repeat,
+                repeating-linear-gradient(to right, #494e66 0 1px, transparent 1px 12px) left bottom/100% 5px no-repeat,
+                var(--chrome);
+            color: var(--muted);
+            font-size: 10px;
+            & span {
+                position: absolute;
+                transform: translateX(-50%);
+                background: var(--chrome);
+                line-height: 12px;
+            }
+            &::before,
+            &::after {
+                content: "";
+                position: absolute;
+                top: 3px;
+                width: 11px;
+                height: 14px;
+                background: #939ab6;
+                clip-path: polygon(0 0, 100% 0, 100% 56%, 50% 100%, 0 56%);
+            }
+            &::before {
+                left: -5px;
+            }
+            &::after {
+                right: -5px;
+                top: 9px;
+                height: 7px;
+                clip-path: polygon(0 0, 100% 0, 50% 100%);
+            }
+        }
+    }
+}
+@media (min-width: 1280px) {
+    .dark .doc-outline {
+        top: calc(var(--header) + var(--tools) + 30px);
+        border-radius: 12px;
+        padding: 9px 6px;
+    }
+}

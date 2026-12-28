@@ -6,19 +6,7 @@ const Y = require("yjs");
 const { Server } = require("@hocuspocus/server");
 const { TiptapTransformer } = require("@hocuspocus/transformer");
 const { generateHTML, generateJSON } = require("@tiptap/html/server");
-const StarterKit = require("@tiptap/starter-kit").default;
-const Underline = require("@tiptap/extension-underline").default;
-const Link = require("@tiptap/extension-link").default;
-const Highlight = require("@tiptap/extension-highlight").default;
-const TextAlign = require("@tiptap/extension-text-align").default;
-const { TextStyle } = require("@tiptap/extension-text-style");
-const { Color } = require("@tiptap/extension-color");
-const TaskList = require("@tiptap/extension-task-list").default;
-const TaskItem = require("@tiptap/extension-task-item").default;
-const { Table } = require("@tiptap/extension-table");
-const TableRow = require("@tiptap/extension-table-row").default;
-const TableHeader = require("@tiptap/extension-table-header").default;
-const TableCell = require("@tiptap/extension-table-cell").default;
+const editorExtensions = require("./editor.extensions");
 const User = require("../modules/auth/user.model");
 const Document = require("../modules/document/document.model");
 const { getDocumentAccess } = require("../modules/document/document.access");
@@ -26,37 +14,6 @@ const { createRedisExtension } = require("./redis.extension");
 const { createPersistence } = require("./document.persistence");
 
 const COLLABORATION_PORT = process.env.COLLABORATION_PORT || 1234;
-
-const editorExtensions = [
-    StarterKit.configure({
-        link: false,
-        underline: false
-    }),
-    Underline,
-    Link.configure({
-        openOnClick: false,
-        autolink: true,
-        defaultProtocol: "https"
-    }),
-    Highlight.configure({
-        multicolor: true
-    }),
-    TextStyle,
-    Color,
-    TextAlign.configure({
-        types: ["heading", "paragraph"]
-    }),
-    TaskList,
-    TaskItem.configure({
-        nested: true
-    }),
-    Table.configure({
-        resizable: false
-    }),
-    TableRow,
-    TableHeader,
-    TableCell
-];
 
 const getDocumentSession = (documentName) => {
     const match = documentName.match(/^document_([a-f\d]{24})(?:_v(\d+))?$/i);

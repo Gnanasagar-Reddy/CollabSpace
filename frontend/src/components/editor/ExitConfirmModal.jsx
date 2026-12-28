@@ -1,4 +1,4 @@
-function ExitConfirmModal({ onSaveAndExit, onExitWithoutSaving, onCancel, saving, canSave = false }) {
+function ExitConfirmModal({ onSaveAndExit, onExitWithoutSaving, onCancel, saving, syncStatus, canSave = false }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
@@ -10,7 +10,9 @@ function ExitConfirmModal({ onSaveAndExit, onExitWithoutSaving, onCancel, saving
 
                 <p className="mt-2 text-sm leading-6 text-gray-500">
                     {canSave
-                        ? "Your edits sync automatically for everyone. You can leave safely at any time."
+                        ? syncStatus === "Synced"
+                            ? "Your changes are synced. Save & Exit also creates a version."
+                            : "Some edits may not have synced yet. Exiting now could lose changes."
                         : "You are viewing this document. You can return to your dashboard."}
                 </p>
 

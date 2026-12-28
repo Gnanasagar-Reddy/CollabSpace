@@ -27,14 +27,14 @@ function CreateDocumentModal({ title, setTitle, onCreate, onClose, creating, err
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 px-4 backdrop-blur-sm"
+            className="create-backdrop fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 px-4 backdrop-blur-sm"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                     onClose();
                 }
             }}
         >
-            <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl sm:p-7">
+            <div className="create-panel w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl sm:p-7">
                 <div>
                     <h2 className="text-xl font-semibold text-gray-900">Create Document</h2>
 
@@ -72,7 +72,7 @@ function CreateDocumentModal({ title, setTitle, onCreate, onClose, creating, err
                         <button
                             type="submit"
                             disabled={!title.trim() || creating}
-                            className="h-10 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-10 rounded-lg primary-action bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {creating ? "Creating..." : "Create"}
                         </button>

@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "./styles/editor-content.css";
 @import "./styles/editor-workspace.css";
+@import "./styles/editor-dark.css";
+@import "./styles/workspace-dark.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

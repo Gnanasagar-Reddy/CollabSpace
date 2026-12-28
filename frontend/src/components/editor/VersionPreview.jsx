@@ -4,8 +4,7 @@ import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
-import { Color } from "@tiptap/extension-text-style";
+import { TextStyle, FontFamily, FontSize, Color } from "@tiptap/extension-text-style";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import { Table } from "@tiptap/extension-table";
@@ -28,6 +27,8 @@ function VersionPreview({ content }) {
             }),
             Highlight.configure({ multicolor: true }),
             TextStyle,
+            FontFamily,
+            FontSize,
             Color,
             TextAlign.configure({
                 types: ["heading", "paragraph"]
@@ -44,7 +45,7 @@ function VersionPreview({ content }) {
         immediatelyRender: false,
         editorProps: {
             attributes: {
-                class: "tiptap-editor text-gray-900 dark:text-gray-100"
+                class: "tiptap-editor"
             }
         }
     });

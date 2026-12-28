@@ -1,3 +1,4 @@
+import WorkspaceIcon from "./WorkspaceIcon";
 import { getGreeting } from "../../utils/greeting";
 
 export default function DashboardOverview({
@@ -14,6 +15,7 @@ export default function DashboardOverview({
             label: "Total documents",
             count: totalDocuments,
             description: "Documents in your workspace",
+            symbol: "owned",
             icon: "\u{1F4C4}",
             color: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400"
         },
@@ -21,6 +23,7 @@ export default function DashboardOverview({
             label: "Shared with me",
             count: sharedDocuments,
             description: "Documents with collaborators",
+            symbol: "shared",
             icon: "\u{1F465}",
             color: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400"
         },
@@ -28,6 +31,7 @@ export default function DashboardOverview({
             label: "Recently updated",
             count: recentlyUpdated,
             description: "Updated in the last 24 hours",
+            symbol: "recent",
             icon: "\u25F7",
             color: "bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400"
         }
@@ -46,7 +50,8 @@ export default function DashboardOverview({
                     </div>
 
                     <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-gray-950 dark:text-white sm:text-4xl">
-                        {getGreeting()},<span className="ml-2 text-indigo-600 dark:text-indigo-400">{userName}</span>
+                        {getGreeting()},
+                        <span className="greeting-name ml-2 text-indigo-600 dark:text-indigo-400">{userName}</span>
                     </h1>
 
                     <p className="mt-3 max-w-xl text-[15px] leading-6 text-gray-500 dark:text-gray-400 sm:text-base">
@@ -91,10 +96,10 @@ export default function DashboardOverview({
                 </div>
             </section>
             <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Workspace statistics">
-                {statistics.map(({ label, count, description, icon, color }) => (
+                {statistics.map(({ label, count, description, symbol, icon, color }) => (
                     <div
                         key={label}
-                        className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
+                        className="stat-card rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                     >
                         <div className="flex items-start justify-between">
                             <div>
@@ -105,9 +110,12 @@ export default function DashboardOverview({
                             </div>
                             <div
                                 aria-hidden="true"
+                                data-stat={symbol}
                                 className={"flex h-10 w-10 items-center justify-center rounded-xl " + color}
                             >
-                                {icon}
+                                <WorkspaceIcon name={symbol} size={20}>
+                                    {icon}
+                                </WorkspaceIcon>
                             </div>
                         </div>
                         <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">{description}</p>

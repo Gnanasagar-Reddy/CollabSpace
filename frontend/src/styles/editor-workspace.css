@@ -1,198 +1,715 @@
-.editor-workspace {
-    min-height: 650px;
-    padding: 2rem 1rem 1rem;
-    background: radial-gradient(circle at top left, rgba(224, 231, 255, 0.8), transparent 32rem), #f8fafc;
+/* Toolbar popovers render in a portal outside the editor. */
+.document-studio,
+.doc-popup {
+    --ink: #202a40;
+    --muted: #616d84;
+    --accent: #4944c4;
+    --line: #dce1eb;
+    --hover: #e4e9f4;
+    color-scheme: light;
+    color: var(--ink);
+    font-size: 14px;
+}
+.document-studio {
+    --header: 72px;
+    --tools: 56px;
+    min-height: 100dvh;
+    background: #f2f4f9;
+}
+:is(.doc-header, .doc-tools, .doc-popup, .doc-outline) :is(button, select) {
+    cursor: pointer;
+    border-radius: 8px;
+    min-height: 34px;
+    min-width: 34px;
+    padding: 0 7px;
+    font-weight: 500;
+    transition:
+        background-color 0.12s,
+        color 0.12s;
+}
+:is(.doc-header, .doc-tools, .doc-popup, .doc-outline) button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+:is(.doc-header, .doc-tools, .doc-popup, .doc-outline) :is(button, select):enabled:hover {
+    background-color: var(--hover);
+}
+:is(.doc-header, .doc-tools, .doc-popup, .doc-outline) :is(button, select, input):focus-visible {
+    outline: 2px solid #6b70e6;
+    outline-offset: 1px;
+}
+:is(.doc-header, .doc-tools, .doc-popup) button:disabled {
+    opacity: 0.36;
+    cursor: default;
+}
+:is(.doc-tools, .doc-popup) button[aria-pressed="true"] {
+    background: #dcdfff;
+    color: #3631ae;
+}
+:is(.doc-header, .doc-popup) button.doc-primary {
+    background: #504bcc;
+    color: white;
+    padding: 0 17px;
+    font-weight: 600;
+}
+:is(.doc-header, .doc-popup) button.doc-primary:hover:enabled {
+    background: #403ab5;
 }
 
-.editor-page {
-    width: min(100%, 56rem);
-    min-height: 690px;
-    margin: 0 auto;
-    border: 1px solid #e2e8f0;
-    border-radius: 0.875rem;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
-    background: #ffffff;
-    padding: clamp(1.5rem, 5vw, 4rem);
-}
-
-.editor-status-bar {
+.doc-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     display: flex;
-    width: min(100%, 56rem);
-    justify-content: space-between;
-    margin: 0.75rem auto 0;
-    color: #64748b;
-    font-size: 0.75rem;
+    align-items: center;
+    gap: 12px;
+    height: var(--header);
+    padding: 0 24px 0 14px;
+    background: white;
+}
+.doc-header button {
+    min-height: 38px;
+    min-width: 38px;
+    border-radius: 12px;
+}
+.doc-logo {
+    flex-shrink: 0;
+}
+.doc-identity {
+    flex: 1;
+    min-width: 0;
+}
+.doc-identity > div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.doc-identity h1 {
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.doc-identity button {
+    min-width: 26px;
+    min-height: 26px;
+    padding: 3px;
+    color: var(--muted);
+}
+.doc-identity .doc-meta {
+    font-size: 12px;
+    color: var(--muted);
+    gap: 10px;
+    margin-top: 2px;
+}
+.doc-sync {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.doc-sync::before {
+    content: "";
+    width: 1px;
+    height: 12px;
+    background: var(--line);
+    margin-right: 5px;
+}
+.doc-sync[data-state="Synced"] svg {
+    color: #13835e;
+}
+.doc-sync:is([data-state="Offline"], [data-state="Access denied"]),
+.doc-danger {
+    color: #b52a42;
+}
+.doc-header .doc-save {
+    border: 1px solid var(--line);
+    padding: 0 13px;
+}
+.doc-header .doc-profile,
+.doc-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #fff;
+    background: #293c66;
+    font-weight: 600;
+}
+.doc-header .doc-profile:hover:enabled {
+    background: #385080;
+}
+.doc-header .doc-presence {
+    gap: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+.doc-presence > svg {
+    margin-right: 5px;
+}
+.doc-avatar {
+    background: #d3f2e8;
+    color: #135a4c;
+    border: 2px solid white;
+    flex-shrink: 0;
+}
+.doc-avatar:nth-child(2) {
+    background: #fce4c8;
+    color: #985323;
+}
+.doc-avatar:nth-child(3) {
+    background: #e7e1ff;
+    color: #483a97;
+}
+.doc-avatar + .doc-avatar {
+    margin-left: -10px;
+}
+.doc-rename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(660px, 100%);
+    position: relative;
+}
+.doc-rename input,
+.doc-popup input {
+    background: white;
+    border: 1px solid #adb6cb;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 0;
+    flex: 1;
+}
+.doc-rename [role="alert"] {
+    position: absolute;
+    top: 100%;
+    color: #b52a42;
+    background: white;
+    padding: 6px;
 }
 
-.tiptap-editor {
-    min-height: 590px;
-    width: 100%;
-    outline: none;
-    color: #1e293b;
-    font-size: 1.05rem;
-    line-height: 1.8;
+.doc-tools {
+    position: sticky;
+    top: var(--header);
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: var(--tools);
+    background: #edf0f8;
+    border-block: 1px solid var(--line);
+    gap: 3px;
+    font-size: 14px;
 }
-
-.tiptap-editor p {
-    margin: 0.75rem 0;
+.doc-tools i {
+    height: 21px;
+    width: 1px;
+    background: #cdd4e3;
+    margin: 0 6px;
 }
-
-.tiptap-editor h1 {
-    margin: 1.75rem 0 0.85rem;
-    color: #0f172a;
-    font-size: clamp(2rem, 5vw, 2.65rem);
+.doc-tools button,
+.doc-overflow button {
+    padding: 0 6px;
+    gap: 2px;
+}
+.doc-standard,
+.doc-wide,
+.doc-size {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.doc-compact,
+.doc-overflow {
+    display: none;
+}
+.doc-tools :is(em, b, u, s),
+.doc-format-menu s {
+    font:
+        600 17px Arial,
+        sans-serif;
+}
+.doc-tools b {
     font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1.15;
+}
+.doc-tools em {
+    font-family: Georgia, serif;
+    font-style: italic;
+}
+.doc-tools select,
+.doc-popup select {
+    font-size: 13px;
+    max-width: 116px;
+}
+.doc-tools select[aria-label="Font family"] {
+    width: 106px;
+}
+.doc-color {
+    border-bottom: 3px solid;
+    line-height: 18px;
+    padding: 0 2px;
+}
+.doc-size button {
+    font-size: 18px;
+    min-width: 26px;
+    padding: 0 4px;
+}
+.doc-size select {
+    background: white;
+    appearance: none;
+    border: 1px solid #a7b0c6;
+    width: 36px;
+    min-height: 28px;
+    border-radius: 5px;
+    text-align: center;
+    padding: 0;
+}
+.doc-popup {
+    padding: 8px;
+    width: max-content;
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow:
+        0 10px 36px #25325b24,
+        0 2px 6px #1e26400a;
+}
+.doc-overlay-panel {
+    --glass-tint: linear-gradient(135deg, #ddd9ff9e, #ffffffad 52%, #beecff85);
+    --glass-light: #ffffffde;
+    --glass-rim: #ffffffeb #ffffff80 #9eacce80 #ffffffb3;
+    --glass-shadow: #23315f30;
+    --color-gray-500: #505976;
+    background:
+        radial-gradient(ellipse 85% 28% at 18% 0%, var(--glass-light), transparent),
+        linear-gradient(115deg, transparent 12%, #ffffff18 27%, transparent 42%), var(--glass-tint);
+    border-color: var(--glass-rim);
+    backdrop-filter: blur(22px) saturate(165%);
+    box-shadow:
+        inset 0 1px 0 var(--glass-light),
+        inset 0 -1px 8px #c6eaff1a,
+        0 14px 42px var(--glass-shadow);
+
+    & :is(input, select, textarea) {
+        background-color: #ffffff96;
+        border-color: #a3afcd99;
+    }
+}
+.doc-share-backdrop {
+    background: #18214c40;
+    backdrop-filter: blur(2px);
+}
+.doc-options {
+    width: 250px;
+}
+.doc-options > button {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 40px;
+}
+.doc-account,
+.doc-online {
+    padding: 9px 10px;
+    overflow-wrap: anywhere;
+}
+.doc-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+}
+.doc-account span {
+    display: block;
+}
+.doc-account span,
+.doc-online p {
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: capitalize;
+}
+.doc-online h2 {
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+.doc-online li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+.doc-format-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: fit-content;
+    max-inline-size: 294px;
+    font-size: 13px;
+}
+.doc-format-menu form {
+    width: 250px;
+    padding: 6px;
+}
+.doc-format-menu input {
+    display: block;
+    width: 100%;
+    margin: 6px 0 10px;
+}
+.doc-palette {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 6px;
+}
+.doc-palette button[style] {
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #16245212;
+}
+.doc-palette button[style]:hover {
+    outline: 2px solid #7f8db2;
+    outline-offset: 1px;
+}
+.doc-palette button:last-child {
+    grid-column: 1/-1;
 }
 
-.tiptap-editor h2 {
-    margin: 1.5rem 0 0.7rem;
-    color: #1e293b;
-    font-size: 1.7rem;
-    font-weight: 750;
-    letter-spacing: -0.025em;
-    line-height: 1.3;
+.doc-scroll {
+    padding: 14px 16px 68px;
+    overflow-x: auto;
 }
-
-.tiptap-editor h3 {
-    margin: 1.2rem 0 0.5rem;
-    color: #334155;
-    font-size: 1.3rem;
+.doc-sheet {
+    --margin: clamp(20px, 7vw, 86px);
+    width: min(816px, calc(100vw - 48px));
+    margin: auto;
+}
+.doc-ruler-scale {
+    display: none;
+}
+.doc-ruler {
+    height: 21px;
+    border: 1px solid var(--line);
+    margin-bottom: 14px;
+    background:
+        repeating-linear-gradient(90deg, #8f9ab1 0 1px, transparent 1px 48px) center bottom/100% 11px no-repeat,
+        repeating-linear-gradient(90deg, #aeb7cb 0 1px, transparent 1px 12px) center bottom/100% 6px no-repeat,
+        linear-gradient(
+            to right,
+            #e4e8f2 var(--margin),
+            white var(--margin),
+            white calc(100% - var(--margin)),
+            #e4e8f2 0
+        );
+}
+.editor-page {
+    background: white;
+    min-height: 1056px;
+    padding: var(--margin);
+    border: 1px solid #d9dfe9;
+    box-shadow:
+        0 2px 6px #263d6010,
+        0 8px 24px #263d6005;
+}
+.editor-page .tiptap-editor {
+    min-height: calc(1056px - 2 * var(--margin));
+}
+.tiptap-editor {
+    font:
+        12pt/1.6 Arial,
+        sans-serif;
+    color: #1d2330;
+    overflow-wrap: anywhere;
+}
+.tiptap-editor p {
+    margin: 0.5em 0;
+}
+.tiptap-editor :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1em 0 0.35em;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 155px;
 }
-
+.tiptap-editor h1 {
+    font-size: 26pt;
+}
+.tiptap-editor h2 {
+    font-size: 20pt;
+}
+.tiptap-editor h3 {
+    font-size: 16pt;
+}
+.tiptap-editor h4 {
+    font-size: 14pt;
+}
+.tiptap-editor h5 {
+    font-size: 13pt;
+}
+.tiptap-editor h6 {
+    font-size: 12pt;
+}
 .tiptap-editor p.is-editor-empty:first-child::before {
-    float: left;
-    height: 0;
-    color: #94a3b8;
     content: attr(data-placeholder);
+    float: left;
+    color: #8993a6;
+    height: 0;
     pointer-events: none;
 }
-
+.tiptap-editor .tableWrapper {
+    overflow-x: auto;
+}
 .tiptap-editor table {
     width: 100%;
-    margin: 1.25rem 0;
+    margin: 1em 0;
     border-collapse: collapse;
     table-layout: fixed;
-    overflow: hidden;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.65rem;
 }
-
-.tiptap-editor th,
-.tiptap-editor td {
+.tiptap-editor :is(th, td) {
     position: relative;
     min-width: 1em;
-    border: 1px solid #cbd5e1;
-    padding: 0.6rem 0.75rem;
+    border: 1px solid #bdc8d9;
+    padding: 6px 10px;
     vertical-align: top;
 }
-
 .tiptap-editor th {
-    background: #eef2ff;
-    color: #3730a3;
-    font-weight: 700;
+    background: #edf1fb;
+    font-weight: bold;
+    text-align: left;
 }
-
 .tiptap-editor .selectedCell::after {
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    background: rgba(199, 210, 254, 0.45);
     content: "";
+    position: absolute;
+    inset: 0;
+    background: #bac8ff55;
     pointer-events: none;
 }
-
 .tiptap-editor .column-resize-handle {
     position: absolute;
     right: -2px;
     top: 0;
-    bottom: -2px;
+    bottom: 0;
     width: 4px;
-    background: #6366f1;
+    background: #6464ce;
     pointer-events: none;
 }
-
-.dark .editor-workspace {
-    background: radial-gradient(circle at top left, rgba(49, 46, 129, 0.28), transparent 32rem), #0f172a;
+.tiptap-editor.resize-cursor {
+    cursor: col-resize;
 }
-
-.dark .editor-page {
-    border-color: #334155;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
-    background: #111827;
+.doc-outline {
+    position: fixed;
+    top: calc(var(--header) + var(--tools) + 34px);
+    left: 22px;
+    width: min(248px, calc((100vw - 816px) / 2 - 44px));
+    max-height: calc(100dvh - 230px);
+    overflow: auto;
+    padding: 6px;
+    color: #525e76;
+    font-size: 13px;
 }
-
-.dark .editor-tool,
-.dark .editor-block-select {
-    color: #cbd5e1;
+.doc-outline > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--ink);
 }
-
-.dark .editor-tool:hover:not(:disabled),
-.dark .editor-block-select:hover {
-    background: #1e293b;
-    color: #e0e7ff;
+.doc-outline h2 {
+    font-weight: 600;
+    padding-left: 10px;
 }
-
-.dark .editor-tool-active {
-    border-color: #4338ca;
-    background: #312e81;
-    color: #e0e7ff;
+.doc-outline p {
+    padding: 8px 10px;
+    color: var(--muted);
+    line-height: 1.6;
 }
-
-.dark .editor-palette,
-.dark .editor-link-popover {
-    border-color: #334155;
-    background: #1e293b;
+.doc-outline > button {
+    display: block;
+    text-align: left;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
-
-.dark .editor-link-popover label,
-.dark .editor-palette-clear,
-.dark .editor-status-bar {
-    color: #cbd5e1;
+.outline-shade {
+    display: none;
 }
-
-.dark .editor-link-popover input {
-    border-color: #475569;
-    background: #0f172a;
-    color: #f8fafc;
+.editor-status-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 24px;
+    height: 34px;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 10;
 }
-
-.dark .tiptap-editor,
-.dark .tiptap-editor h1,
-.dark .tiptap-editor h2,
-.dark .tiptap-editor h3 {
-    color: #e2e8f0;
+.editor-status-bar span:last-child {
+    margin-left: auto;
 }
-
-.dark .tiptap-editor th {
-    border-color: #475569;
-    background: #312e81;
-    color: #e0e7ff;
-}
-
-.dark .tiptap-editor td,
-.dark .tiptap-editor table {
-    border-color: #475569;
-}
-
-@media (max-width: 640px) {
-    .editor-toolbar {
-        padding-inline: 0.625rem;
+@media (min-width: 1280px) {
+    .with-outline .doc-scroll {
+        --rail: min(290px, (100vw - 816px)/2 - 12px);
+        margin-left: var(--rail);
+        padding-left: 0;
+        padding-right: clamp(16px, 100% - var(--rail) - var(--paper-width), var(--rail));
     }
-
-    .editor-workspace {
-        padding: 1rem 0.5rem 0.75rem;
+}
+@media (max-width: 1279px) {
+    .outline-shade {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: #111a303b;
+        z-index: 35;
     }
-
+    .doc-outline {
+        inset: 0 auto 0 0;
+        z-index: 36;
+        width: min(310px, 90vw);
+        max-height: none;
+        background: white;
+        padding: 16px;
+        box-shadow: 0 0 30px #1e294433;
+    }
+}
+@media (max-width: 1139px) {
+    .doc-wide {
+        display: none;
+    }
+    .doc-overflow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+    }
+}
+@media (max-width: 799px) {
+    .document-studio {
+        --header: 62px;
+        --tools: 50px;
+    }
+    .doc-standard,
+    .doc-header button.doc-history,
+    .doc-save span,
+    .doc-logo {
+        display: none;
+    }
+    .doc-compact {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .doc-compact select:not(.doc-size select) {
+        background: #f0f3f9;
+        width: 118px;
+    }
+    .doc-size button {
+        min-width: 36px;
+    }
+    .doc-header {
+        padding: 0 10px;
+        gap: 6px;
+    }
+    .doc-header .doc-save {
+        padding: 0 7px;
+    }
+    .doc-header .doc-avatar:not(:first-of-type) {
+        display: none;
+    }
+    .doc-scroll {
+        padding: 12px 10px 60px;
+    }
+    .doc-sheet {
+        width: calc(100vw - 22px);
+        --margin: clamp(18px, 5.5vw, 44px);
+    }
+    .doc-ruler {
+        display: none;
+    }
     .editor-page {
-        min-height: 580px;
-        border-radius: 0.625rem;
+        min-height: calc(100dvh - 166px);
     }
-
+    .editor-page .tiptap-editor {
+        min-height: calc(100dvh - 166px - 2 * var(--margin));
+    }
+    .doc-tools button {
+        min-height: 40px;
+        min-width: 40px;
+    }
+    .doc-tools {
+        gap: 6px;
+    }
     .editor-status-bar {
-        padding: 0 0.25rem;
+        padding: 0 12px;
+        gap: 12px;
+    }
+}
+@media (max-width: 540px) {
+    .doc-header {
+        gap: 4px;
+        padding-inline: 5px 10px;
+    }
+    .doc-identity h1 {
+        font-size: 15px;
+    }
+    .doc-header button.doc-primary {
+        padding: 0 8px;
+    }
+    .doc-header .doc-primary span,
+    .doc-meta > span:first-child,
+    .doc-sync::before {
+        display: none;
+    }
+    .doc-header .doc-presence {
+        padding: 0 1px;
+    }
+    .doc-presence > svg {
+        margin-right: 2px;
+    }
+    .doc-tools {
+        gap: 2px;
+    }
+    .doc-tools i {
+        margin-inline: 2px;
+    }
+    .doc-format-menu button {
+        min-height: 39px;
+    }
+    .doc-overflow button {
+        min-width: 42px;
+    }
+}
+@media (max-width: 359px) {
+    .doc-tools button {
+        min-width: 35px;
+    }
+    .doc-header button {
+        min-width: 32px;
+    }
+    .doc-identity button {
+        display: none;
+    }
+    .doc-identity .doc-meta {
+        font-size: 11px;
+    }
+    .editor-status-bar {
+        font-size: 11px;
     }
 }
